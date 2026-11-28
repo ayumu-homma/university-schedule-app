@@ -8,7 +8,7 @@
 - Todayの次の授業・教室・締切から、授業の完全な詳細や課題とテストへ進めます。
 - 課題の締切と提出状態、試験、繰り返し予定と一回だけの例外を管理します。
 - Driftに保存し、送信待ちの変更・再送・競合をSupabaseとの同期として処理します。
-- 友だち・グループへの共有をPRIVATE / BUSY_ONLY / TITLE_ONLY / FULLで制御します。許可されない詳細はRPC側で返しません。
+- 友だち・グループへの共有をPRIVATE / BUSY_ONLY / TITLE_ONLY / FULLで制御します。許可されない詳細はRPC側で返しません。 [公開範囲を決める画面](docs/LOCAL_ANDROID_OWNER_SHARING_NOTICE.md)
 
 **技術:** Flutter / Dart、Riverpod、go_router、Drift / SQLite、Supabase Auth / PostgreSQL / RLS / RPC / Realtime、Next.js / React、Android Kotlin、iOS Swift / WidgetKit。Realtimeは再取得を早める補助です。
 

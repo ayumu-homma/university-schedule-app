@@ -9,7 +9,7 @@ See [UX research](UX_RESEARCH_V1_1.md) and [design system](UX_DESIGN_SYSTEM.md) 
 ## Sharing notice on the owner's forms
 
 - The event form explains beside the note field that full sharing lets the recipient see this event's location and note. The friend visibility editor explains the same rule at the choice, including that assignment submission status is private.
-- The event scope and friend scope-target controls allow long choices to wrap at larger text sizes. Focused Flutter widget tests exercised both production screens at 350 dp and 200% text, including selecting full visibility. Run `flutter test --no-pub test/event_form_screen_test.dart test/friend_visibility_settings_screen_test.dart test/calendar_visibility_screen_test.dart` from `apps/mobile`.
+- The event scope and friend scope-target controls allow long choices to wrap at larger text sizes. Focused Flutter widget tests exercised both production screens at 350 dp and 200% text, including selecting full visibility. The actual Android 16 screens were also exercised at the system text settings 1.0 and 2.0. [Steps and four images](LOCAL_ANDROID_OWNER_SHARING_NOTICE.md). Run `flutter test --no-pub test/event_form_screen_test.dart test/friend_visibility_settings_screen_test.dart test/calendar_visibility_screen_test.dart` from `apps/mobile`.
 
 ## Sync warning contrast candidate
 
