@@ -6,7 +6,7 @@ Flutter 3.44.4、Dart 3.12.2、JDK 21、Android SDKを使います。[以前のA
 
 外部配布用のビルドでは、ソース、Flutter SDK、Pubキャッシュを個人名の入らないパスに置きます。`.dart_tool/package_config.json` の参照先を確認し、分離したシンボルはAPKと別に保管します。署名を確認し、APKを展開して開発用データや作業PCのパスが残っていないことを照合します。
 
-作成したProfile候補のSHA-256は `42ee2d57b964a93f28684da8668a7e6abc215b3012c306dfafba2eb9330ed2b7` です。ARM64とx86_64のアプリライブラリ、Flutter資産、Android資産を含む598項目を展開して検査し、APK署名v2を確認しました。Androidでの起動試験はこの候補で行います。
+作成したProfile候補のSHA-256は `42ee2d57b964a93f28684da8668a7e6abc215b3012c306dfafba2eb9330ed2b7` です。ARM64とx86_64のアプリライブラリ、Flutter資産、Android資産を含む598項目を展開して検査し、APK署名v2を確認しました。以下の実物Pixel 7aの起動試験に、この候補を使いました。
 
 ```powershell
 flutter pub get --enforce-lockfile
@@ -33,6 +33,35 @@ flutter build apk --no-pub --flavor staging --profile --target-platform android-
 課題名：架空ゼミの発表メモ
 提出期限：未定
 ```
+
+## 実物Pixel 7aでの確認
+
+Android 16（API 36）、2026年11月28日、日本時間。通常のAndroidランチャーから、アカウントなしで2つの初回経路を確認しました。
+
+| 操作 | 実物Pixel 7aでの実測 |
+| --- | --- |
+| 見本を試す → 終了 → ランチャーから起動 | 月曜2限10:40〜12:10の架空授業と教室A101が再表示された。 |
+| 自分の時間割を作る → 架空授業を1件コピー | 開始時の空の時間割からコピーでき、月曜2限と教室A101を照合できた。 |
+| 架空TXTを選択 → 確認 → 修正版で期限を更新 → ランチャーから起動 | 日付が決まった課題だけを登録。再起動後は1件で、変更後の12月15日17:00と教室A101が残った。 |
+| 土曜5限に移した架空授業をTodayで確認 → ランチャーから起動 | 16:20〜17:50・A101の現在の授業と、当日18:30締切の架空課題1件が再表示された。 |
+
+実物Pixel 7a（Android 16）。通常ランチャーから開くと「見本を試す」と「自分の時間割を作る」を選べます。
+
+<img src="assets/local-acceptance/r2-pixel-first-use-options.png" width="380" alt="実物Pixel 7aの初回画面。アカウント登録なしで見本を試すか自分の時間割を作れる">
+
+実物Pixel 7a（Android 16）。架空TXTの候補から日付が確定した1件を選びます。期限未確定のメモは未選択のままです。
+
+<img src="assets/local-acceptance/r2-pixel-txt-selection.png" width="380" alt="実物Pixel 7aのTXT候補画面。期限未確定の架空メモは未選択で、選択した1件を登録と表示">
+
+実物Pixel 7a（Android 16）。修正版TXTから既存課題の編集を開き、12月15日17:00を確認して保存します。
+
+<img src="assets/local-acceptance/r2-pixel-revised-deadline.png" width="380" alt="実物Pixel 7aの既存課題の編集。架空ゼミのレポートの締切は12月15日17時">
+
+実物Pixel 7a（Android 16）。土曜のTodayを開くと、現在の架空授業の時刻・教室と締切1件が表示されます。
+
+<img src="assets/local-acceptance/r2-pixel-today-before-restart.png" width="380" alt="実物Pixel 7aのToday。土曜日の現在の授業は16時20分から17時50分、教室A101。締切1件">
+
+上の表と画像はSHA-256 42ee2d57b964…の測定です。この版では「今日」の下部にある現在の授業名が背景 #F8F9FB に対して #D7E0FF で描かれ、Pixelの実画像で1.25:1でした。修正と再測定の対象です。この版の実時計での朝通知と6問の操作数は未測定です。
 
 ## 空きコマ再計画
 
