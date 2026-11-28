@@ -1,5 +1,19 @@
 # 検証範囲と再現手順
 
+## 2026-11-29の見出し修正版
+
+固定ソース `2880a3991b018954bb32f419311f77149c23a99c` をWindows上のFlutter 3.44.4 / Dart 3.12.2で検証しました。リポジトリのローカルテスト一覧145ファイルで **869件成功・0件失敗・3件スキップ**。スキップは未配布の保存データを使う2件と、任意の旧デモ保存データを使う1件です。接続用の入力が必要な24ファイルは別スイートです。
+
+依存解決とDriftの生成後、`apps/mobile` から次を実行すると、今回と同じローカル対象を1並列で試験できます。
+
+```powershell
+$tests = @(python ../../scripts/run_flutter_local_tests.py --list |
+  Where-Object { $_ -match '^test/.+_test\.dart$' })
+flutter test --no-pub --enable-vmservice --concurrency=1 --reporter expanded @tests
+```
+
+[別アカウント間の4段階共有](LOCAL_ACCEPTANCE_WALKTHROUGH.md#見出し修正版の同じabでの切り替え)は、同じソースを専用ローカルSupabaseにつないだWindows Flutterで実測しました。[Android接続版の両順](LOCAL_ACCEPTANCE_WALKTHROUGH.md#見出し修正版のandroid-2台での再接続と競合)は、同一アカウントの2端末です。固定配布版の通常操作と実物Pixel 7aの件数測定は[個別の記録](LOCAL_DEMO_FIXED_REGRESSION.md#見出し修正版での通常入口の再検証)を参照してください。この配布版の授業日の自然通知は未測定です。
+
 ## 2026-11-28の候補版
 
 候補ソース `7aa44bb2ba9463f4a76ea0a27d905e18d9adef57` には、空きコマ計画、Androidの通知とウィジェット遷移、ストレージ復旧、認証の自然失効時の復帰処理が含まれます。

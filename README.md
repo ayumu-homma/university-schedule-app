@@ -47,7 +47,7 @@ flutter build apk --flavor staging --debug `
 
 アカウント入力なしの初回起動を試すには、ビルド時に `--dart-define=APP_DEMO_FIRST_USE=true` を加えます。「見本を試す」か「自分の時間割を作る」を選びます。[初回起動・TXT・再計画の追試](docs/LOCAL_DEMO_FIRST_USE.md)
 
-見本PDFの候補・原文照合と、別PDFの拒否・レビュー再開は [資料取り込みの追試](docs/LOCAL_DEMO_SAMPLE_PDF.md) に記録しています。実測アプリのソースは `d05e96f895d327429afe54377398bbc81a6c74db` です。
+見本PDFの候補・原文照合と、別PDFの拒否・レビュー再開は [資料取り込みの追試](docs/LOCAL_DEMO_SAMPLE_PDF.md) に記録しています。見出し修正版の実測は [資料取り込みの再検証](docs/LOCAL_DEMO_SAMPLE_PDF.md#見出し修正版での資料取り込み) を参照してください。
 
 [Android通常入口の再検証](docs/LOCAL_DEMO_FIXED_REGRESSION.md)では、同じ固定版の「今日」、提出・取消、時間割とホームウィジェット、空きコマ計画を再現できます。
 
@@ -59,7 +59,11 @@ flutter build apk --flavor staging --debug `
 
 2026年9月29日の開発版にはFlutter 802成功・1スキップ、domain 91成功、Android JVM68成功の記録がありました。これは過去の証拠です。今回の公開版の結果とは区別します。
 
-配布候補のローカルデモでは、Pixel 7aで通常の予約からTodayと授業詳細までを3回確認しました。同じソースの接続用ビルドでは、認証期限前後の冷起動4条件と、2台のエミュレーターで回線復帰順を逆にした競合解決を確認しました。試験ごとのAPKと結果は[検証記録](docs/TESTING.md)に記載しています。
+先行した配布候補 `324257c9f27…` は、実物Pixel 7aで通常の予約からTodayと授業詳細までの朝通知を3回確認しました。[実物Pixel 7aの朝通知](docs/LOCAL_ACCEPTANCE_WALKTHROUGH.md#google-pixel-7a実機android-16--api-36の実測)
+
+見出し修正版 `5c6c25b0d8b…` は、Androidエミュレーターでの通常操作と、実物Pixel 7aの開始時・OS最大文字での件数とタブ切替を確認しました。この版での授業日の自然な朝通知は未確認です。[Android通常入口の再検証](docs/LOCAL_DEMO_FIXED_REGRESSION.md#見出し修正版での通常入口の再検証) · [実物Pixel 7aでの件数と切り替え](docs/LOCAL_DEMO_FIXED_REGRESSION.md#実物pixel-7aでの件数と切り替え)
+
+見出し修正版と同じソースのWindows Flutterでは、別アカウントの4段階共有を確認しました。別途作成したAndroid接続用APK `2870edee909…` では、同一アカウント2端末で再接続の両順を確認しました。[共有4段階の手順](docs/LOCAL_ACCEPTANCE_WALKTHROUGH.md#見出し修正版の同じabでの切り替え) · [Androidでの再接続と競合](docs/LOCAL_ACCEPTANCE_WALKTHROUGH.md#見出し修正版のandroid-2台での再接続と競合)
 
 ホスト型Auth/SMTP/OAuth、実AI・FCM/APNs、iOS/macOS、production署名、本番運用とストア配信は未受入です。ローカル版では、UTF-8のTXTから指定形式の課題候補を端末内で読み取れます。冒頭の画像は旧版の合成候補です。GitHub Releaseはソースを掲載する方針です。
 
