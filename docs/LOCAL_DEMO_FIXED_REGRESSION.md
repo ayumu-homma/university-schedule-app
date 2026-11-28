@@ -52,3 +52,27 @@ READMEの依存取得とDrift生成のあと、`apps/mobile`で以下を実行�
 ```powershell
 flutter test --no-pub --concurrency=1 test/today_home_navigation_test.dart test/today_offline_restart_test.dart test/assignment_list_screen_test.dart test/timetable_screen_test.dart test/personal_study_plan_sheet_test.dart
 ```
+
+## テスト一覧の見出しと文字サイズ
+
+この節の実装は `2880a3991b018954bb32f419311f77149c23a99c`、staging Profile APKのSHA-256は `5c6c25b0d8b85bb1bbbbefd4ca53ebdc26cc080ab29f6ce00e1bd8b917c7e4e3`。上の通常入口の記録は前版 `2ddcd91f…` の実測です。
+
+1. 専用のAndroid 16／API 36エミュレーターを360 dp幅で使用します。通常ランチャーの「見本を試す」から、画面下の「＋」→「資料から予定を見つける」で、試験日より前の締切を持つ架空課題11件のTXTを1回登録します。入力は各課題について `課題名：架空の件数確認 01` と `提出期限：2026-11-27 18:00 JST` の2行を書き、課題名の番号を01から11まで変えます。
+2. アプリを終了し、ランチャーから開きます。「課題・テスト」で課題12件・テスト1件・今日締切0件を確認します。標準文字と文字200％の両方で「課題」→「テスト」→「課題」を各1回押すと、選択表示と一覧が切り替わります。読み上げ用の見出しは「終了したテスト（1件）」です。
+3. 「テスト」で見出しの「（1件）」がひとまとまりで表示されることを確認します。200％ではタイトルと件数の間に改行が入ります。上部の切替ボタンは標準160×48 dp、200％で160×94 dpでした。課題の「期限切れの課題（12件）」も200％で件数がひとまとまりです。
+
+<img src="assets/local-acceptance/r2-exam-corrected-standard.png" width="380" alt="修正版を標準文字で表示したAndroidエミュレーター。終了したテストの見出しに1件がまとまって表示されている">
+
+修正版の標準文字です。上部の課題12件・テスト1件と、一覧見出しの1件を確認します。
+
+<img src="assets/local-acceptance/r2-exam-corrected-large.png" width="380" alt="修正版を文字200％で表示したAndroidエミュレーター。終了したテストの下の同じ行に括弧つきの1件が表示されている">
+
+修正版の文字200％です。前版では「1」と「件」が別々の行になっていました。修正版の画像では「（1件）」全体を次の行に表示します。
+
+Flutterの追試は、依存取得とDrift生成のあと、`apps/mobile` で実行します。
+
+```powershell
+flutter test --no-pub --concurrency=1 test/exam_list_screen_test.dart test/workload_v11_accessibility_test.dart
+```
+
+実物Pixel 7aの件数試験、授業日の自然通知、正式3社評価はこの節の検証範囲外です。

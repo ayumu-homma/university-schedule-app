@@ -54,3 +54,7 @@ See [UX research](UX_RESEARCH_V1_1.md) and [design system](UX_DESIGN_SYSTEM.md) 
 - A new clone of the published candidate branch generated and matched all 289 runtime inputs, reported no static analysis findings, and passed 62 targeted Flutter tests with one optional fixture skipped.
 - On the same API 36 emulator APK used for the walkthrough, a user-created fixed event covered the 13:00–13:50 candidate. Reopening the same study plan with the same inputs changed the display from one candidate and 50 minutes allocated to zero candidates, 0 minutes allocated and 90 minutes short. The full sequence was recorded continuously.
 - A fresh detached checkout at the public base, with the candidate source applied, resolved locked dependencies, generated Drift sources, passed static analysis and passed the 30 focused tests listed in the walkthrough. The staging/local demo APK rebuilt successfully and opened Home and Today on the dedicated Android API 36 emulator. The rebuilt APK is a separate artifact from the one used for the walkthrough images.
+
+### テスト一覧の件数表示（2026-11-29）
+
+360 dp・文字200％のテスト一覧で数字と「件」が別行になる問題を修正。Android API 36の実画面と読み上げ用ラベル、標準と200％の切替・件数を再確認しました。[再現手順と画像](LOCAL_DEMO_FIXED_REGRESSION.md#テスト一覧の見出しと文字サイズ)
