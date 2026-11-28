@@ -108,3 +108,24 @@ flutter test --no-pub test/course_copy_and_routine_occurrence_acceptance_test.da
 ```
 
 通常ランチャーで操作した先行版の範囲は[Androidでの追試](LOCAL_ACCEPTANCE_WALKTHROUGH.md)に掲載しています。
+
+
+### グループ共有の4段階と空き時間のDB回帰
+
+固定配布版のソース `2880a3991b018954bb32f419311f77149c23a99c` と次版 `c2990d8d41c0832e108cd04a7ec35722e9399be2` で、`supabase` のGitツリーが同じことを照合しました。2026年11月29日に専用ローカルDBで、架空グループを使った以下のpgTAP試験を実行しました。各試験のデータはトランザクションをロールバックして片付けました。
+
+| 追試 | 観測 | 成功 |
+| --- | --- | --- |
+| [公開範囲の4段階](../supabase/tests/p84_group_default_visibility_matrix.sql) | 非公開は0件。「予定ありのみ」は時刻と「予定あり」。「タイトルのみ」は時刻とタイトルで、場所とメモは出ません。「詳細まで」は場所とメモも返します。 | 6件 |
+| [グループ予定の一覧](../supabase/tests/p84_group_event_list_scope.sql) | メンバーは閲覧可能な予定のみ取得でき、非メンバーは一覧を取得できません。 | 7件 |
+| [共通空き時間](../supabase/tests/group_availability.sql) | 対象予定、時刻の境界、非メンバーの拒否、参加者が外れた後の検索結果の無効化を確認しました。 | 36件 |
+
+マイグレーション適用済みの使い捨てローカルSupabaseを起動し、リポジトリ直下からPowerShellで実行します。
+
+```powershell
+supabase test db supabase/tests/p84_group_default_visibility_matrix.sql
+supabase test db supabase/tests/p84_group_event_list_scope.sql
+supabase test db supabase/tests/group_availability.sql
+```
+
+今回の実測では既存の専用DB内の `psql` で同じ3ファイルを読み込み、pgTAPの計画数と49件すべての成功を照合しました。グループ画面から検索した結果は上の手順に掲載しています。
