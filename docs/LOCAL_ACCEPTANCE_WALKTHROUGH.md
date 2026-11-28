@@ -165,6 +165,22 @@ Debug版の「10秒後にテスト」はAndroid内のテスト通知を配送す
 
 <img src="assets/local-acceptance/emulator_friend_availability.png" width="360" alt="Androidの共通空きコマ検索。候補は09時00分から09時30分と10時15分から11時00分">
 
+### 現行ソースの接続追試
+
+実装 `d05e96f895d327429afe54377398bbc81a6c74db` で、WindowsのFlutter画面テストと専用ローカルSupabaseを使用しました。各公開設定で架空の所有者と閲覧者を用意し、所有者の公開範囲画面で保存したあと、別セッションの友だちの時間割で `get_friend_schedule` のHTTP 200応答と画面表示を照合しました。
+
+| 所有者の設定 | 別アカウントの取得・表示 | Flutterテスト |
+| --- | --- | --- |
+| 自分のみ | 共有する予定0件 | [PRIVATE](../apps/mobile/test/p163_friend_visibility_private_live_test.dart) |
+| 予定ありのみ | 「予定あり」1件、元のタイトル・教室・メモは表示なし | [BUSY_ONLY](../apps/mobile/test/p152_friend_visibility_busy_only_live_test.dart) |
+| タイトルのみ | タイトル1件、教室・メモは表示なし | [TITLE_ONLY](../apps/mobile/test/p162_friend_visibility_title_only_live_test.dart) |
+| 詳細まで | タイトル・教室・メモを含む1件 | [FULL](../apps/mobile/test/p148_friend_visibility_live_save_to_other_viewer_test.dart) |
+
+追試では試験側の接続先と入力方法のみを専用スタックに合わせました。架空予定は継承で、所有者のカレンダーの公開上限を「詳細まで」に設定します。カレンダーの上限が「自分のみ」の対照では、友だち別を「予定ありのみ」にしても、閲覧側の応答は0件でした。
+
+同じソースで、[二つのSQLiteクライアントの再同期](../apps/mobile/tool_tests/schedule_sync_local_supabase_test.dart)と[実Authを使った課題ライフサイクル](../apps/mobile/tool_tests/phase6_auth_sync_local_supabase_test.dart)の既存テストも実行し、2件とも合格しました。オフライン相当のキューからの反映、再起動・再送での重複防止、競合時にサーバー上の確定版が保たれることを照合します。アプリ上のAndroid接続経路、各公開範囲を同じA/Bで順に切り替えた画面、2台の競合は上記の旧接続用APKの実測です。
+
+
 ## コードの確認順とコマンド
 
 1. [作業枠の計算](../packages/shared_domain/lib/src/personal_study_plan.dart)と[課題から開く計画画面](../apps/mobile/lib/features/assignment/presentation/personal_study_plan_sheet.dart)で、固定予定の除外と確定時の登録を確認します。
