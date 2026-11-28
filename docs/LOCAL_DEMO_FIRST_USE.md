@@ -221,6 +221,13 @@ Android 16（API 36）エミュレーターで、先行デモの架空データ�
 <img src="assets/local-acceptance/r2-76be-timetable-week.png" width="380" alt="Androidエミュレーターの週表示。月曜2限の同じ科目タイルにA101">
 <img src="assets/local-acceptance/r2-76be-timetable-course.png" width="380" alt="Androidエミュレーターの授業詳細。週表示から開いた同じ科目の月曜2限とA101">
 
+### 件数修正版のウィジェットから授業詳細を開く
+
+Android 16（API 36）エミュレーターのホームで空白を長押しし、「Widgets」で「Uni Schedule (Staging)」を検索します。「月曜から金曜までの時間割」の4×4を選んで「Add」を押します。「今週の時間割」で月曜2限のセルを1回押します。固定Profile APK `76beff1be707…` では、同じ「アルゴリズムとデータ構造Ⅰ」の授業詳細に月曜2限とA101が表示されました。ウィジェット上では長い科目名が省略されます。
+
+<img src="assets/local-acceptance/r2-76be-week-widget.png" width="380" alt="Androidエミュレーターのホームに追加した今週の時間割。月曜2限10時40分から12時10分に架空の科目セル">
+<img src="assets/local-acceptance/r2-76be-week-widget-course.png" width="380" alt="Androidエミュレーター。ウィジェットの月曜2限を押した先に同じ科目の授業詳細とA101">
+
 ## ローカルテスト
 
 ```powershell
