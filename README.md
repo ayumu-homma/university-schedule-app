@@ -49,6 +49,8 @@ flutter build apk --flavor staging --debug `
 
 見本PDFの候補・原文照合と、別PDFの拒否・レビュー再開は [資料取り込みの追試](docs/LOCAL_DEMO_SAMPLE_PDF.md) に記録しています。実測アプリのソースは `d05e96f895d327429afe54377398bbc81a6c74db` です。
 
+[Android通常入口の再検証](docs/LOCAL_DEMO_FIXED_REGRESSION.md)では、同じ固定版の「今日」、提出・取消、時間割とホームウィジェット、空きコマ計画を再現できます。
+
 ## 実装と検証
 
 初回導線を追加する前の試験対象ソースは `7aa44bb2ba9463f4a76ea0a27d905e18d9adef57` です。[架空データで追試する手順](docs/LOCAL_ACCEPTANCE_WALKTHROUGH.md)に、クリーン取得からのビルド、Androidデモの操作、画面ごとの合格条件をまとめています。[Pixel 7aの実測](docs/LOCAL_ACCEPTANCE_WALKTHROUGH.md#google-pixel-7a実機android-16--api-36の実測)には、その2版の予約・到着時刻を掲載しています。
