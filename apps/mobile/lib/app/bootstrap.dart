@@ -116,9 +116,14 @@ Future<void> bootstrap() async {
   }
 
   final DemoFirstUseStore? firstUseStore;
+  final bool seedLegacyDemo;
   try {
-    final store = config.demoFirstUse ? DemoFirstUseStore(database) : null;
-    firstUseStore = store != null && await store.load() == null ? store : null;
+    final store = config.demoMode ? DemoFirstUseStore(database) : null;
+    final choice = config.demoFirstUse
+        ? await store!.load()
+        : await store?.loadSavedChoice();
+    firstUseStore = config.demoFirstUse && choice == null ? store : null;
+    seedLegacyDemo = config.demoMode && !config.demoFirstUse && choice == null;
   } on Object {
     await database.close();
     runApp(const _BootstrapFailureApp(reason: 'database_unavailable'));
@@ -145,7 +150,7 @@ Future<void> bootstrap() async {
         activeScheduleContextProvider.overrideWithValue(
           demoScheduleContext,
         ),
-        demoScheduleDataEnabledProvider.overrideWithValue(true),
+        demoScheduleDataEnabledProvider.overrideWithValue(seedLegacyDemo),
       ],
     ],
     child: const UniversityScheduleApp(),

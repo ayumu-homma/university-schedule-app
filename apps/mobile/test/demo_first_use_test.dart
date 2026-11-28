@@ -27,6 +27,7 @@ void main() {
     await store.choose(DemoFirstUseChoice.ownSchedule);
     await store.choose(DemoFirstUseChoice.sample);
     expect(await store.load(), DemoFirstUseChoice.ownSchedule);
+    expect(await store.loadSavedChoice(), DemoFirstUseChoice.ownSchedule);
     expect(await database.select(database.userCourses).get(), isEmpty);
     expect(await database.select(database.assignments).get(), isEmpty);
     expect(await database.select(database.events).get(), isEmpty);
@@ -96,6 +97,8 @@ void main() {
     database = AppDatabase(NativeDatabase(file));
     expect(await DemoFirstUseStore(database).load(),
         DemoFirstUseChoice.ownSchedule);
+    expect(await DemoFirstUseStore(database).loadSavedChoice(),
+        DemoFirstUseChoice.ownSchedule);
     final course = await database.select(database.userCourses).getSingle();
     final assignment = await database.select(database.assignments).getSingle();
     expect((course.title, course.room), (template.title, 'A101'));
@@ -106,11 +109,14 @@ void main() {
   test('sample retains the ordinary demo timetable and existing users keep it',
       () async {
     final fresh = AppDatabase(NativeDatabase.memory());
-    addTearDown(fresh.close);
-    final freshStore = DemoFirstUseStore(fresh);
-    await freshStore.choose(DemoFirstUseChoice.sample);
-    expect(await freshStore.load(), DemoFirstUseChoice.sample);
-    expect(await fresh.select(fresh.userCourses).get(), isNotEmpty);
+    try {
+      final freshStore = DemoFirstUseStore(fresh);
+      await freshStore.choose(DemoFirstUseChoice.sample);
+      expect(await freshStore.load(), DemoFirstUseChoice.sample);
+      expect(await fresh.select(fresh.userCourses).get(), isNotEmpty);
+    } finally {
+      await fresh.close();
+    }
 
     final previous = AppDatabase(NativeDatabase.memory());
     addTearDown(previous.close);

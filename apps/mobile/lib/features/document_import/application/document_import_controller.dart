@@ -21,6 +21,7 @@ enum DocumentImportUiPhase {
   uploading,
   analyzing,
   ready,
+  editing,
   confirming,
   retrying,
   completed,
@@ -49,6 +50,7 @@ class DocumentImportViewState {
         DocumentImportUiPhase.picking ||
         DocumentImportUiPhase.uploading ||
         DocumentImportUiPhase.analyzing ||
+        DocumentImportUiPhase.editing ||
         DocumentImportUiPhase.confirming ||
         DocumentImportUiPhase.retrying =>
           true,
@@ -302,22 +304,22 @@ class DocumentImportController extends AsyncNotifier<DocumentImportViewState> {
   Future<void> setAllSelected(bool selected) async {
     final batch = _current.batch;
     if (batch == null || _current.isBusy) return;
-    for (final review in batch.candidates.where(
-      (candidate) =>
-          candidate.reviewState == DocumentCandidateReviewState.needsReview &&
-          (!selected || !candidate.needsLocalTextDeadline),
-    )) {
-      await _update(
-        review,
-        DocumentCandidateEdit(
-          candidate: review.candidate,
-          courseId: review.courseId,
-        ),
-        selected ? 'select' : 'deselect',
-        refresh: false,
-      );
-    }
-    await _refresh(batch.sourceId);
+    await _runReviewUpdate(batch.sourceId, () async {
+      for (final review in batch.candidates.where(
+        (candidate) =>
+            candidate.reviewState == DocumentCandidateReviewState.needsReview &&
+            (!selected || !candidate.needsLocalTextDeadline),
+      )) {
+        await _writeReview(
+          review,
+          DocumentCandidateEdit(
+            candidate: review.candidate,
+            courseId: review.courseId,
+          ),
+          selected ? 'select' : 'deselect',
+        );
+      }
+    });
   }
 
   Future<void> exclude(String candidateLocalId) async {
@@ -358,20 +360,43 @@ class DocumentImportController extends AsyncNotifier<DocumentImportViewState> {
   Future<void> _update(
     DocumentCandidateReview review,
     DocumentCandidateEdit edit,
-    String action, {
-    bool refresh = true,
-  }) async {
-    final ownerUserId = _owner;
-    try {
-      await ref.read(documentImportRepositoryProvider).updateCandidate(
-            ownerUserId: ownerUserId,
+    String action,
+  ) =>
+      _runReviewUpdate(
+        review.sourceId,
+        () => _writeReview(review, edit, action),
+      );
+
+  Future<void> _writeReview(
+    DocumentCandidateReview review,
+    DocumentCandidateEdit edit,
+    String action,
+  ) =>
+      ref.read(documentImportRepositoryProvider).updateCandidate(
+            ownerUserId: _owner,
             candidateLocalId: review.localId,
             edit: edit,
             action: action,
           );
-      if (refresh) await _refresh(review.sourceId);
+
+  Future<void> _runReviewUpdate(
+    String sourceId,
+    Future<void> Function() operation,
+  ) async {
+    final generation = _operationGeneration;
+    state = AsyncData(_current.copyWith(
+      phase: DocumentImportUiPhase.editing,
+      clearError: true,
+    ));
+    try {
+      await operation();
+      if (generation == _operationGeneration) await _refresh(sourceId);
     } on DocumentImportFailure catch (error) {
-      _setFailure(error.category);
+      if (generation == _operationGeneration) _setFailure(error.category);
+    } on Object {
+      if (generation == _operationGeneration) {
+        _setFailure(DocumentImportErrorCategory.internalError);
+      }
     }
   }
 
@@ -490,9 +515,11 @@ class DocumentImportController extends AsyncNotifier<DocumentImportViewState> {
   }
 
   Future<void> _refresh(String sourceId) async {
+    final generation = _operationGeneration;
     final batch = await ref
         .read(documentImportRepositoryProvider)
         .loadSource(ownerUserId: _owner, sourceId: sourceId);
+    if (generation != _operationGeneration) return;
     state = AsyncData(DocumentImportViewState(
       phase: DocumentImportUiPhase.ready,
       batch: batch,

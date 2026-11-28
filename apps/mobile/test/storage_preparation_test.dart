@@ -115,6 +115,31 @@ void main() {
       await Directory.systemTemp.createTemp('storage-preparation-test-'));
   tearDown(() async => root.delete(recursive: true));
 
+  test('opens a committed version 18 database and upgrades on Drift open',
+      () async {
+    final region = demo();
+    const storage = StoragePreparation();
+    final prepared = await storage.prepare(root, region);
+    final file = File(prepared.databasePath);
+    final previous = AppDatabase(NativeDatabase(file));
+    try {
+      await DriftDemoSeeder(previous).seed();
+      await previous.customStatement('DROP TABLE study_plan_drafts');
+      await previous.customStatement('DROP TABLE demo_install_choices');
+      await previous.customStatement('PRAGMA user_version = 18');
+    } finally {
+      await previous.close();
+    }
+    expect((await storage.prepare(root, region)).databasePath, file.path);
+    final upgraded = AppDatabase(NativeDatabase(file));
+    try {
+      expect(await upgraded.select(upgraded.assignments).get(), isNotEmpty);
+      expect(await upgraded.select(upgraded.studyPlanDrafts).get(), isEmpty);
+    } finally {
+      await upgraded.close();
+    }
+  });
+
   test('reopens a committed database that needs rollback journal recovery',
       () async {
     final region = live('local', 'http://127.0.0.1:54321');

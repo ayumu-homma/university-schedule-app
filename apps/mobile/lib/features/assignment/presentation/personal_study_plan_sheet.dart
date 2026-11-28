@@ -101,10 +101,10 @@ class _PersonalStudyPlanSheetState
 
   Future<void> _restoreInputs() async {
     try {
-      final previous = await _draftStore.latest();
+      final previous = await _draftStore.latestForPlanning(_dayKey(_date));
       if (!mounted || !_canUseSchedule) return;
       setState(() {
-        if (previous != null && previous.dayKey >= _dayKey(_date)) {
+        if (previous != null) {
           final day = previous.dayKey;
           _date = DateTime(day ~/ 10000, day ~/ 100 % 100, day % 100);
           _applyDraft(previous);

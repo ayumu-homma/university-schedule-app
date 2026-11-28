@@ -322,6 +322,7 @@ class _ProgressMessage extends StatelessWidget {
       DocumentImportUiPhase.uploading => '非公開領域へアップロードしています…',
       DocumentImportUiPhase.analyzing =>
         demoMode ? 'TXTから課題候補を探しています…' : '課題と試験の候補を解析しています…',
+      DocumentImportUiPhase.editing => '候補の変更を保存しています…',
       DocumentImportUiPhase.confirming => '選択した候補を登録しています…',
       DocumentImportUiPhase.retrying => '未完了の処理を再試行しています…',
       _ => '処理しています…',

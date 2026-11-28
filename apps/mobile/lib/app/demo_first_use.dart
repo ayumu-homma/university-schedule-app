@@ -14,7 +14,7 @@ class DemoFirstUseStore {
   final AppDatabase database;
 
   Future<DemoFirstUseChoice?> load() => database.transaction(() async {
-        final saved = await _readChoice();
+        final saved = await loadSavedChoice();
         if (saved != null) return saved;
 
         final legacyCalendar = await (database.select(database.calendars)
@@ -30,14 +30,14 @@ class DemoFirstUseStore {
 
   Future<void> choose(DemoFirstUseChoice choice) =>
       database.transaction(() async {
-        if (await _readChoice() != null) return;
+        if (await loadSavedChoice() != null) return;
         await DriftDemoSeeder(database).seed(
           includeSampleSchedule: choice == DemoFirstUseChoice.sample,
         );
         await _record(choice);
       });
 
-  Future<DemoFirstUseChoice?> _readChoice() async {
+  Future<DemoFirstUseChoice?> loadSavedChoice() async {
     final row = await (database.select(database.demoInstallChoices)
           ..where((row) => row.ownerUserId.equals(demoUserId)))
         .getSingleOrNull();

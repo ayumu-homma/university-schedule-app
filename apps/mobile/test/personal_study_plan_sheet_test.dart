@@ -201,6 +201,20 @@ void main() {
     expect((earlier.remainingMinutes, earlier.minimumMinutes), (90, 30));
     expect((earlier.startMinute, earlier.endMinute), (695, 830));
     expect((await store().latest())?.dayKey, 20261130);
+    final reopened = DriftScheduleRepository(db);
+    final assignment = (await reopened.assignmentsForUser(demoUserId))
+        .singleWhere((row) => row.id == assignmentId);
+    await reopened.updateAssignment(
+      assignmentId: assignmentId,
+      ownerUserId: demoUserId,
+      expectedVersion: assignment.version,
+      input: AssignmentInput(
+        title: assignment.title,
+        dueAt: DateTime.utc(2026, 11, 29, 8),
+      ),
+    );
+    expect((await store().latestForPlanning(20261129))?.dayKey, 20261129);
+    expect(await store().latestForPlanning(20261130), isNull);
     expect(await store(owner: 'other-owner').latest(), isNull);
     expect(await store(term: 'other-term').latest(), isNull);
     expect(await store(assignment: 'other-assignment').latest(), isNull);

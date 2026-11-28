@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_domain/shared_domain.dart';
@@ -9,6 +10,10 @@ import 'package:university_schedule_mobile/core/config/app_config_provider.dart'
 import 'package:university_schedule_mobile/features/document_import/application/document_import_controller.dart';
 import 'package:university_schedule_mobile/features/document_import/data/document_import_gateway.dart';
 import 'package:university_schedule_mobile/features/document_import/domain/document_import_models.dart';
+import 'package:university_schedule_mobile/features/timetable/data/local_schedule_repository.dart'
+    show appDatabaseProvider;
+import 'package:university_schedule_mobile/local_db/app_database.dart'
+    show AppDatabase;
 
 void main() {
   group('document import composition', () {
@@ -107,6 +112,46 @@ void main() {
         ),
         throwsA(isA<AppConfigException>()),
       );
+    });
+
+    test('confirmation waits for the selected TXT edit to finish', () async {
+      final database = AppDatabase(NativeDatabase.memory());
+      addTearDown(database.close);
+      final container = ProviderContainer(
+        overrides: [
+          appConfigProvider.overrideWithValue(AppConfig.demoForTesting()),
+          appDatabaseProvider.overrideWithValue(database),
+          documentImportOwnerIdProvider.overrideWithValue('owner-a'),
+        ],
+      );
+      addTearDown(container.dispose);
+      await container.read(documentImportControllerProvider.future);
+      final controller =
+          container.read(documentImportControllerProvider.notifier);
+      await controller.analyzeFile(_fixtureFile());
+      final review = container
+          .read(documentImportControllerProvider)
+          .requireValue
+          .batch!
+          .candidates
+          .single;
+      await controller.setSelected(review.localId, true);
+      final revised = DateTime.utc(2026, 12, 15, 8);
+      final editing = controller.edit(
+        review.localId,
+        DocumentCandidateEdit(
+            candidate: review.candidate.copyWith(dueAt: revised)),
+      );
+      expect(
+          container.read(documentImportControllerProvider).requireValue.isBusy,
+          isTrue);
+      await controller.confirmSelected();
+      expect(await database.select(database.assignments).get(), isEmpty);
+      await editing;
+      await controller.confirmSelected();
+      final registered =
+          await database.select(database.assignments).getSingle();
+      expect(registered.dueAt.toUtc(), revised);
     });
   });
 }

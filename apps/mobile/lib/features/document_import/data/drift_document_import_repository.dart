@@ -603,6 +603,12 @@ class DriftDocumentImportRepository
           DocumentImportErrorCategory.invalidExtraction,
         );
       }
+      if (row.normalizedPayloadJson != initial.normalizedPayloadJson ||
+          row.courseId != initial.courseId) {
+        throw const DocumentImportFailure(
+          DocumentImportErrorCategory.invalidExtraction,
+        );
+      }
       if (!gateway.confirmsOnServer) {
         final reusableEntityId = await _findReusableLocalCanonicalEntity(
           ownerUserId: ownerUserId,

@@ -551,6 +551,7 @@ class StoragePreparation {
       _require(
           {
             _legacySourceSchemaVersion,
+            18,
             19,
             _currentStorageSchemaVersion,
           }.contains(db.select('PRAGMA user_version').single.values.single),
