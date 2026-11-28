@@ -92,3 +92,19 @@ Android 16／API 36のエミュレーターを通常ランチャーから起動�
 4. 主催者が同じ条件で再検索すると、09:00〜09:30だけが残ります。再検索のIDは変わり、メンバー構成の識別値は同じでした。参加者側の予定名と場所を候補APIが返していないことも確認しました。
 
 検索と結果の有効性確認はそれぞれ2回成功し、実APIと通常のグループ画面が一致しました。既存の[接続試験](../apps/mobile/test/p145_group_availability_live_auth_stream_test.dart)を、専用ローカル環境の架空入力と予定追加後の再検索に合わせたWindows Flutterの試験です。
+
+
+## Windows Flutterで授業コピーと繰り返し予定の1回だけの変更を追試
+
+対象のアプリソースは `c2990d8d41c0832e108cd04a7ec35722e9399be2` です。Windows上のFlutterウィジェット試験で、本番の授業検索・授業詳細・繰り返し予定編集画面を開き、見本モードのDriftとメモリ内SQLiteに書き込んだ内容を読み戻しました。試験はアプリの画面ルートから始めます。Windowsの配布実行ファイル、Android、接続モードの大学間アクセス制御は今回の測定範囲外です。
+
+1. 架空大学の「授業検索」に授業名 `Academic` と担当 `Suzuki` を入力して検索します。「Academic English」1件が表示されます。「コピー」を画面が切り替わる前に連続で2回押しても、個人時間割への追加は1件です。「授業詳細」を開き直しても同じ授業を表示し、SQLite上の火曜1限・B203とコピー元を確認できます。検索画面を開き直し、完了後に同じテンプレートを改めてコピーすると、個人時間割にさらに1件追加される挙動も確認しました。
+2. 架空予定を6月29日から月曜09:00〜10:00の3回で用意します。編集の「例外を追加」で2026年7月6日を選び、「この回を変更」から開始を13:00、場所を「変更後の教室」にして保存します。終了は14:00になります。SQLiteから再計算した予定は、6月29日09:00〜10:00、7月6日13:00〜14:00、7月13日09:00〜10:00で、保存された例外は1件でした。日時は日本時間です。
+
+[初回の準備と起動](LOCAL_ACCEPTANCE_WALKTHROUGH.md)に沿って依存と生成ファイルを用意し、`apps/mobile` から以下を実行します。焦点の[追試](../apps/mobile/test/course_copy_and_routine_occurrence_acceptance_test.dart)2件と既存回帰12件の計14件が成功しました。
+
+```powershell
+flutter test --no-pub test/course_copy_and_routine_occurrence_acceptance_test.dart test/course_search_screen_test.dart test/routine_flow_test.dart
+```
+
+通常ランチャーで操作した先行版の範囲は[Androidでの追試](LOCAL_ACCEPTANCE_WALKTHROUGH.md)に掲載しています。
