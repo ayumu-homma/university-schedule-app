@@ -75,7 +75,32 @@ Flutterの追試は、依存取得とDrift生成のあと、`apps/mobile` で実
 flutter test --no-pub --concurrency=1 test/exam_list_screen_test.dart test/workload_v11_accessibility_test.dart
 ```
 
-実物Pixel 7aの件数試験、授業日の自然通知、正式3社評価はこの節の検証範囲外です。
+### 実物Pixel 7aでの件数と切り替え
+
+同じAPK `5c6c25b0d8b85bb1bbbbefd4ca53ebdc26cc080ab29f6ce00e1bd8b917c7e4e3` をAndroid 16の実物Google Pixel 7aで通常ランチャーから開きました。見本から「資料から予定を見つける」→「TXT・見本PDFを選ぶ」で上記の架空11件を1回登録し、冷起動して「課題・テスト」を開きました。
+
+| 文字サイズ | 記録時刻（JST） | 今日・テスト・課題 | 各切り替え |
+| --- | --- | --- | --- |
+| 開始時の標準文字 | 2026-11-29 01:18:49 | 0件・1件・12件 | 1タップ |
+| OS設定の最大文字 | 2026-11-29 01:19:33 | 0件・1件・12件 | 1タップ |
+
+両条件で「終了したテスト（1件）」と「期限切れの課題（12件）」を照合しました。最大文字はOSの拡大ボタンが無効になるまで4段階上げ、観測後に同じ4段階を戻しました。設定スライダーの元の画像と復元後の画像は画素が一致しました。貸出は同日01:20:01 JSTに終了しました。
+
+<img src="assets/local-acceptance/r2-5c6-pixel7a-standard-assignments.png" width="380" alt="実物Pixel 7a、開始時。課題タブに今日0件と期限切れの課題12件を表示">
+
+開始時に「課題」を選んだ画面です。今日0件と期限切れ12件が読めます。
+
+<img src="assets/local-acceptance/r2-5c6-pixel7a-standard-exam.png" width="380" alt="実物Pixel 7a、開始時。テストタブに終了したテスト1件を表示">
+
+開始時に「テスト」を1回押した画面です。見出しに「（1件）」がまとまっています。
+
+<img src="assets/local-acceptance/r2-5c6-pixel7a-max-assignments.png" width="380" alt="実物Pixel 7a、OS最大文字。課題タブの今日0件と期限切れの課題12件は数字と単位が一続き">
+
+OS最大文字で「課題」を選んだ画面です。見出しの「（12件）」と集計の「0件」がひとまとまりです。
+
+<img src="assets/local-acceptance/r2-5c6-pixel7a-max-exam.png" width="380" alt="実物Pixel 7a、OS最大文字。テストタブに終了したテストの括弧付き1件を一行で表示">
+
+OS最大文字で「テスト」を1回押した画面です。見出しでは数字と単位が同じ行に収まります。
 
 ## 見出し修正版での通常入口の再検証
 
@@ -103,4 +128,4 @@ flutter test --no-pub --concurrency=1 test/exam_list_screen_test.dart test/workl
 
 残90分と最低30分を入れ、50分の割付と不足40分を確認します。
 
-実時計の授業日の朝通知と、指定実物Pixel 7aの試験は未確認です。
+指定実物Pixel 7aの件数と切り替えは上の節に記録しました。現行APKの実時計による授業日朝通知は未確認です。
