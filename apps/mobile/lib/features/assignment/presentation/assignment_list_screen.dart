@@ -397,9 +397,8 @@ class _AssignmentListContent extends StatelessWidget {
             else
               for (final group in assignmentGroups) ...[
                 AppSectionHeader(
-                  title: group.label,
+                  title: '${group.label}（${group.items.length}\u2060件）',
                   icon: group.icon,
-                  count: group.items.length,
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 for (final item in group.items) ...[

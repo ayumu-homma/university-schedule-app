@@ -152,11 +152,11 @@ void main() {
     await tester.pumpWidget(_testApp(state: state, now: now));
     await tester.pumpAndSettle();
 
-    expect(find.text('期限切れの課題（1件）'), findsOneWidget);
-    expect(find.text('今日まで（1件）'), findsOneWidget);
-    expect(find.text('今週中（1件）'), findsOneWidget);
-    await _ensureVisible(tester, find.text('それ以降（1件）'));
-    expect(find.text('それ以降（1件）'), findsOneWidget);
+    expect(find.text('期限切れの課題（1\u2060件）'), findsOneWidget);
+    expect(find.text('今日まで（1\u2060件）'), findsOneWidget);
+    expect(find.text('今週中（1\u2060件）'), findsOneWidget);
+    await _ensureVisible(tester, find.text('それ以降（1\u2060件）'));
+    expect(find.text('それ以降（1\u2060件）'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

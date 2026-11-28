@@ -379,6 +379,7 @@ void main() {
       const summary = '未提出 12\u2060件 · 期限切れ 12\u2060件 · 今日 0\u2060件';
       _expectCountOnOneLine(tester, summary, '12');
       _expectCountOnOneLine(tester, summary, '0');
+      _expectCountOnOneLine(tester, '期限切れの課題（12\u2060件）', '12');
       _expectModeControls(tester);
 
       await tester.tap(find.byKey(const Key('academic-mode-exams')));
@@ -519,7 +520,7 @@ void _expectModeSemantics(WidgetTester tester, AcademicMode selectedMode) {
   };
   final modeNodes =
       tester.semantics.simulatedAccessibilityTraversal().where((node) {
-    final label = node.getSemanticsData().label;
+    final label = node.getSemanticsData().label.replaceAll('\u2060', '');
     return expectedLabels.values.contains(label) ||
         label == '課題 3件' ||
         label == 'テスト 1件';
