@@ -34,6 +34,29 @@ flutter build apk --no-pub --flavor staging --profile --target-platform android-
 提出期限：未定
 ```
 
+### 公開提出日程を使ってTXTを追試する
+
+WindowsのFlutterテストで、固定候補 `76beff1b…` の実装 `59042868…` にある資料取込画面、ローカルTXT解析、Drift保存を通します。ファイル選択だけをテストデータで置き換えます。以下は公開資料から転記した締切の事実で、課題本文や氏名は取り込んでいません。
+
+| 公開資料の事実 | テスト入力と確認する結果 |
+| --- | --- |
+| 15-281 HW9の標準期限は2025年4月11日23:59 EDT（4月12日12:59 JST）。 [出典1ページ目](https://www.cs.cmu.edu/~15281-s25/assignments/written/hw9_blank.pdf#page=1) | 延長後の日付4月14日12:59 JSTを意図的に入力。根拠欄で取り込んだ日付を読み、候補を4月12日12:59へ修正します。根拠欄は元の入力を保持します。 |
+| 15-281 HW10の標準期限は2025年4月18日23:59 EDT（4月19日12:59 JST）。 [出典1ページ目](https://www.cs.cmu.edu/~15281-s25/assignments/written/hw10_blank.pdf#page=1) | そのまま確認し、HW9と併せて登録します。 |
+| 15-410 Project 3の掲載日は2026年11月16日。表に時刻はありません。 [Important Dates](https://www.cs.cmu.edu/~410/schedule.html) | 日付だけの行は候補と根拠を表示します。期限時刻は未確定で、全選択しても登録対象になりません。 |
+
+[ラベル付きTXT](../apps/mobile/test/fixtures/document_import_cmu/structured.txt)では候補3件・保存前0件です。修正して「すべて選択」→「選択した2件を登録」を押すと、課題2件・試験0件になります。SQLiteでHW9とHW10の正しい期限を確認します。
+
+[ラベルなしTXT](../apps/mobile/test/fixtures/document_import_cmu/table-style.txt)では、同じ公開期限を2行入れても候補は0件、登録ボタンは無効、保存0件でした。現行のTXT解析で日程を拾うには、`課題名：` と `提出期限：` を隣り合う行にしてください。対象はこの2入力です。
+
+```powershell
+Set-Location apps/mobile
+flutter pub get --enforce-lockfile
+dart run build_runner build --delete-conflicting-outputs
+flutter test --no-pub --concurrency=1 test/document_import_public_deadlines_test.dart
+```
+
+模擬PDFの既存試験では、架空のp.12の根拠、候補の編集・除外・選択登録を確認しています。上記の公開PDFは締切の出典です。公開版ではそのPDF自体や画像の実抽出精度は測定していません。
+
 ## 実物Pixel 7aでの確認
 
 Android 16（API 36）、2026年11月28日、日本時間。通常のAndroidランチャーから、アカウントなしで2つの初回経路を確認しました。
