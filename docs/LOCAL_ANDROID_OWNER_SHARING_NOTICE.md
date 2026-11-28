@@ -110,6 +110,18 @@ flutter test --no-pub test/course_copy_and_routine_occurrence_acceptance_test.da
 通常ランチャーで操作した先行版の範囲は[Androidでの追試](LOCAL_ACCEPTANCE_WALKTHROUGH.md)に掲載しています。
 
 
+### Windows Flutterの実画面で1回だけ変更する
+
+ソース `c2990d8d41c0832e108cd04a7ec35722e9399be2` のカレンダーとルーティン編集を、Windows上のFlutterテストで描画・操作しました。架空の予定「画面変更例外」を使い、アプリ画面だけを切り出しています。
+
+1. カレンダーのリストから毎週月曜の「画面変更例外」を開き、「例外を追加」で対象の回を2026年7月6日9:00にします。「この回を変更」を選び、変更後の開始を13:00、終了を14:00と確認し、「例外設定を保存」を押します。
+
+<img src="assets/local-acceptance/windows-routine-only-one-edit.png" width="520" alt="Windows Flutterの例外設定。対象は7月6日9時。この回を変更を選び、開始13時・終了14時を指定した保存前の画面">
+
+2. カレンダーの「リスト」に戻ります。「画面変更例外」は、6月29日と7月13日が9:00〜10:00のまま、7月6日だけが13:00〜14:00です。SQLiteの例外は1件でした。画面内の「サークル定例」も架空の見本です。
+
+<img src="assets/local-acceptance/windows-routine-only-one-calendar.png" width="520" alt="Windows Flutterのカレンダー一覧。画面変更例外の6月29日と7月13日は9時から10時、7月6日だけが13時から14時">
+
 ### グループ共有の4段階と空き時間のDB回帰
 
 固定配布版のソース `2880a3991b018954bb32f419311f77149c23a99c` と次版 `c2990d8d41c0832e108cd04a7ec35722e9399be2` で、`supabase` のGitツリーが同じことを照合しました。2026年11月29日に専用ローカルDBで、架空グループを使った以下のpgTAP試験を実行しました。各試験のデータはトランザクションをロールバックして片付けました。
