@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/theme/app_tokens.dart';
 import '../application/schedule_sync_runtime.dart';
 
 /// A concise, safe status indicator for durable schedule synchronization.
@@ -40,16 +41,20 @@ class ScheduleSyncStatusBanner extends StatelessWidget {
     if (content == null) return const SizedBox.shrink();
 
     final scheme = Theme.of(context).colorScheme;
-    final backgroundColor = switch (content.tone) {
-      _BannerTone.progress => scheme.surfaceContainerHighest,
-      _BannerTone.notice => scheme.secondaryContainer,
-      _BannerTone.warning => scheme.tertiaryContainer,
-      _BannerTone.error => scheme.errorContainer,
+    final semanticColors = AppSemanticColors.of(context);
+    final (backgroundColor, foregroundColor) = switch (content.tone) {
+      _BannerTone.progress => (
+          scheme.surfaceContainerHighest,
+          scheme.onSurface
+        ),
+      _BannerTone.notice => (
+          scheme.secondaryContainer,
+          scheme.onSecondaryContainer,
+        ),
+      _BannerTone.warning => (semanticColors.warning, semanticColors.onWarning),
+      _BannerTone.error => (scheme.errorContainer, scheme.onErrorContainer),
     };
-    final foregroundColor = switch (content.tone) {
-      _BannerTone.error => scheme.onErrorContainer,
-      _ => scheme.onSurface,
-    };
+    final actionStyle = TextButton.styleFrom(foregroundColor: foregroundColor);
 
     return Semantics(
       container: true,
@@ -84,6 +89,7 @@ class ScheduleSyncStatusBanner extends StatelessWidget {
               if (content.action == _BannerAction.retry)
                 TextButton(
                   key: const Key('schedule-sync-status-retry'),
+                  style: actionStyle,
                   onPressed: onRetry == null
                       ? null
                       : () {
@@ -94,6 +100,7 @@ class ScheduleSyncStatusBanner extends StatelessWidget {
               if (content.action == _BannerAction.openSettings)
                 TextButton(
                   key: const Key('schedule-sync-status-details'),
+                  style: actionStyle,
                   onPressed: onOpenSettings,
                   child: const Text('確認'),
                 ),

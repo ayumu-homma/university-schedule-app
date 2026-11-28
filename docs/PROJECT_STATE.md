@@ -6,6 +6,11 @@ See [TESTING](TESTING.md) for current measured checks and historical evidence, [
 
 See [UX research](UX_RESEARCH_V1_1.md) and [design system](UX_DESIGN_SYSTEM.md) for source-grounded design and editable own wireframes. Official-document research and local synthetic tests are distinct from real-user usability acceptance. Optional spatial work follows after v1.1 acceptance; the 2D journey remains the default.
 
+## Sync warning contrast candidate
+
+- The light-theme Android image from connected APK `2870edee…` measured 2.872:1 for the warning message and 1.448:1 for the “確認” action. The candidate uses the existing semantic warning color pair for its container, icon, message, and enabled action. The notice and error banners also pair their container with its designated foreground.
+- Focused Flutter rendering tests checked the message and action against their background for all visible sync phases in both production themes. The warning pair is 7.65:1 in light mode and 7.86:1 in dark mode. The focused test and design-system test passed 12 cases. Run `flutter test --no-pub test/schedule_sync_status_banner_test.dart test/design_system_test.dart` from `apps/mobile` after the usual setup. The corrected Android warning has yet to be measured.
+
 ## Deadline precision in the next local candidate
 
 - Approved document imports persist whether the deadline has a specified time. The same end-of-day timestamp can represent a date-only deadline or a deadline explicitly set at 23:59. The assignment list and detail, the assignment editor, Today, and course details use the saved distinction. Existing date-only imports are recovered from their original document confirmation where the unedited assignment and the confirmation still match.

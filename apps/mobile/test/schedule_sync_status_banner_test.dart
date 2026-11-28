@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:university_schedule_mobile/app/theme/app_theme.dart';
 import 'package:university_schedule_mobile/features/timetable/application/schedule_sync_runtime.dart';
 import 'package:university_schedule_mobile/features/timetable/presentation/schedule_sync_status_banner.dart';
 import 'package:university_schedule_mobile/shared/widgets/mvp_scaffold.dart';
@@ -102,6 +103,61 @@ void main() {
     expect(settingsCalls, 2);
   });
 
+  testWidgets('sync banners keep rendered labels readable in both themes',
+      (tester) async {
+    const scenarios = [
+      (ScheduleSyncPhase.running, '予定を同期中です', null),
+      (
+        ScheduleSyncPhase.waitingToRetry,
+        '接続できないため同期を待機中です。変更はこの端末に保存されています。',
+        '再試行',
+      ),
+      (
+        ScheduleSyncPhase.conflict,
+        '予定の競合があります。設定で確認してください。',
+        '確認',
+      ),
+      (
+        ScheduleSyncPhase.blockedByLocalMutation,
+        '同期できない変更があります。設定で確認してください。',
+        '確認',
+      ),
+      (
+        ScheduleSyncPhase.error,
+        '同期で問題が発生しました。変更はこの端末に保存されています。',
+        '再試行',
+      ),
+    ];
+
+    for (final theme in [AppTheme.light(), AppTheme.dark()]) {
+      for (final (phase, message, action) in scenarios) {
+        await tester.pumpWidget(
+          _bannerApp(
+            ScheduleSyncStatus(phase: phase),
+            theme: theme,
+            onRetry: () async {},
+            onOpenSettings: () {},
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+        final banner = tester.widget<Material>(
+          find.byKey(const Key('schedule-sync-status-banner')),
+        );
+        for (final label in [message, if (action != null) action]) {
+          final richText = tester.widget<RichText>(
+            find.text(label, findRichText: true),
+          );
+          final ink = richText.text.style!.color!;
+          expect(
+            _contrast(ink, banner.color!),
+            greaterThanOrEqualTo(4.5),
+            reason: '${theme.brightness} $phase: $label',
+          );
+        }
+      }
+    }
+  });
+
   testWidgets('error status omits raw failure details and offers retry',
       (tester) async {
     var retryCalls = 0;
@@ -164,10 +220,13 @@ void main() {
 
 Widget _bannerApp(
   ScheduleSyncStatus status, {
+  ThemeData? theme,
   Future<void> Function()? onRetry,
   VoidCallback? onOpenSettings,
 }) {
   return MaterialApp(
+    theme: theme,
+    themeAnimationDuration: Duration.zero,
     home: Scaffold(
       body: ScheduleSyncStatusBanner(
         status: status,
@@ -176,4 +235,10 @@ Widget _bannerApp(
       ),
     ),
   );
+}
+
+double _contrast(Color foreground, Color background) {
+  final a = foreground.computeLuminance();
+  final b = background.computeLuminance();
+  return a > b ? (a + 0.05) / (b + 0.05) : (b + 0.05) / (a + 0.05);
 }
