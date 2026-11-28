@@ -127,6 +127,14 @@ void main() {
     expect(find.text('30'), findsOneWidget);
     expect(find.text('この日の割付 70分・不足 20分'), findsOneWidget);
 
+    Future<List<(String, String, DateTime, DateTime)>> persistedEvents() async {
+      final events = await repository.eventsForUser(demoUserId);
+      return events
+          .map((event) => (event.id, event.title, event.startAt, event.endAt))
+          .toList();
+    }
+
+    final beforeConfirmation = await persistedEvents();
     final addButton = find.text('予定に追加');
     expect(addButton, findsOneWidget);
     await tester.ensureVisible(addButton);
@@ -138,6 +146,12 @@ void main() {
           .where((event) => event.title.startsWith('作業：')),
       isEmpty,
     );
+    expect(await persistedEvents(), beforeConfirmation);
+    await tester.tap(find.text('戻る'));
+    await tester.pumpAndSettle();
+    expect(await persistedEvents(), beforeConfirmation);
+    await tapWhenVisible(addButton);
+    expect(find.text('作業時間を予定に追加しますか？'), findsOneWidget);
     await tester.tap(find.text('追加する'));
     await tester.pumpAndSettle();
     final scheduled = (await repository.eventsForUser(demoUserId))
@@ -145,6 +159,12 @@ void main() {
     expect(scheduled.startAt, fixedEnd.subtract(const Duration(minutes: 20)));
     expect(scheduled.endAt, deadline);
     expect(scheduled.visibilityLevel, VisibilityLevel.private);
+    final afterConfirmation = await persistedEvents();
+    expect(afterConfirmation.length, beforeConfirmation.length + 1);
+    expect(
+      afterConfirmation.where((row) => row.$1 != scheduled.id),
+      unorderedEquals(beforeConfirmation),
+    );
 
     container.read(selectedSchedule.notifier).state = null;
     await tester.pumpAndSettle();
