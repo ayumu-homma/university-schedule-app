@@ -63,7 +63,7 @@ flutter build apk --flavor staging --debug `
 
 見出し修正版 `5c6c25b0d8b…` は、Androidエミュレーターでの通常操作と、実物Pixel 7aの開始時・OS最大文字での件数とタブ切替を確認しました。この版での授業日の自然な朝通知は未確認です。[Android通常入口の再検証](docs/LOCAL_DEMO_FIXED_REGRESSION.md#見出し修正版での通常入口の再検証) · [実物Pixel 7aでの件数と切り替え](docs/LOCAL_DEMO_FIXED_REGRESSION.md#実物pixel-7aでの件数と切り替え)
 
-見出し修正版と同じソースのWindows Flutterでは、別アカウントの4段階共有を確認しました。別途作成したAndroid接続用APK `2870edee909…` では、同一アカウント2端末で再接続の両順を確認しました。[共有4段階の手順](docs/LOCAL_ACCEPTANCE_WALKTHROUGH.md#見出し修正版の同じabでの切り替え) · [Androidでの再接続と競合](docs/LOCAL_ACCEPTANCE_WALKTHROUGH.md#見出し修正版のandroid-2台での再接続と競合)
+見出し修正版と同じソースのWindows Flutterでは、別アカウントの4段階共有を確認しました。別途作成したAndroid接続用APK `2870edee909…` では、同一アカウント2端末で再接続の両順を確認しました。[Windowsでの共有4段階](docs/LOCAL_ACCEPTANCE_WALKTHROUGH.md#見出し修正版の同じabでの切り替え) · [Androidでの共有4段階](docs/LOCAL_ANDROID_FIXED_SHARING.md) · [Androidでの再接続と競合](docs/LOCAL_ACCEPTANCE_WALKTHROUGH.md#見出し修正版のandroid-2台での再接続と競合)
 
 ホスト型Auth/SMTP/OAuth、実AI・FCM/APNs、iOS/macOS、production署名、本番運用とストア配信は未受入です。ローカル版では、UTF-8のTXTから指定形式の課題候補を端末内で読み取れます。冒頭の画像は旧版の合成候補です。GitHub Releaseはソースを掲載する方針です。
 

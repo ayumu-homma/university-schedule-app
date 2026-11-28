@@ -12,7 +12,7 @@ $tests = @(python ../../scripts/run_flutter_local_tests.py --list |
 flutter test --no-pub --enable-vmservice --concurrency=1 --reporter expanded @tests
 ```
 
-[別アカウント間の4段階共有](LOCAL_ACCEPTANCE_WALKTHROUGH.md#見出し修正版の同じabでの切り替え)は、同じソースを専用ローカルSupabaseにつないだWindows Flutterで実測しました。[Android接続版の両順](LOCAL_ACCEPTANCE_WALKTHROUGH.md#見出し修正版のandroid-2台での再接続と競合)は、同一アカウントの2端末です。固定配布版の通常操作と実物Pixel 7aの件数測定は[個別の記録](LOCAL_DEMO_FIXED_REGRESSION.md#見出し修正版での通常入口の再検証)を参照してください。この配布版の授業日の自然通知は未測定です。
+[別アカウント間の4段階共有](LOCAL_ACCEPTANCE_WALKTHROUGH.md#見出し修正版の同じabでの切り替え)は、同じソースを専用ローカルSupabaseにつないだWindows Flutterで実測しました。[同ソースのAndroid接続版](LOCAL_ANDROID_FIXED_SHARING.md)では、別アカウントの通常閲覧画面で4段階と非公開に戻した後を確認しました。以下の[Android接続版の両順](LOCAL_ACCEPTANCE_WALKTHROUGH.md#見出し修正版のandroid-2台での再接続と競合)は、同一アカウントの2端末です。固定配布版の通常操作と実物Pixel 7aの件数測定は[個別の記録](LOCAL_DEMO_FIXED_REGRESSION.md#見出し修正版での通常入口の再検証)を参照してください。この配布版の授業日の自然通知は未測定です。
 
 ## 2026-11-28の候補版
 
