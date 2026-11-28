@@ -47,3 +47,17 @@ flutter test --no-pub --concurrency=1 --reporter expanded test/document_import_d
 <img src="assets/local-acceptance/r2-demo-pdf-resumed.png" width="380" alt="Android API 36エミュレーターで前の見本PDFのレビューを再開した画面。3候補と選択済み2件が戻り、見本PDFの原文に進める">
 
 再開後の画面です。元の3候補と2選択を確認します。
+
+## 見出し修正版での資料取り込み
+
+修正版 `2880a3991b018954bb32f419311f77149c23a99c`、APK `5c6c25b0d8b85bb1bbbbefd4ca53ebdc26cc080ab29f6ce00e1bd8b917c7e4e3` の通常ランチャーから、Android 16／API 36のエミュレーターで追試しました。
+
+「自分の時間割を作る」で課題・テスト0件から開始。見本の3候補から2件を選んだ状態で別のPDFを選ぶと、ファイル名と候補0件が出ました。「前の見本PDFのレビューを再開」で3候補・2選択へ戻ります。p.1の原文に照らして観察レポートを12月14日17:00に修正し、期限が未定の発表メモを見送り、確認テストと合わせて2件を登録しました。冷起動後の一覧は課題1件、テスト1件です。見本を再度読み込むと2件とも登録済みになり、選択0件でした。
+
+<img src="assets/local-acceptance/r2-5c6-pdf-rejected.png" width="380" alt="修正版のAndroidエミュレーター。別PDFは候補0件で、前の見本レビューを再開できる">
+
+別PDFを選んだ直後に、対象ファイル名・候補0件・再開ボタンを確認します。
+
+<img src="assets/local-acceptance/r2-5c6-pdf-registered.png" width="380" alt="修正版のAndroidエミュレーター。登録済みの観察レポートに12月14日17時とp.1の根拠が表示されている">
+
+登録後に、修正した日時と根拠が一致していることを確認します。
