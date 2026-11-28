@@ -6,6 +6,11 @@ See [TESTING](TESTING.md) for current measured checks and historical evidence, [
 
 See [UX research](UX_RESEARCH_V1_1.md) and [design system](UX_DESIGN_SYSTEM.md) for source-grounded design and editable own wireframes. Official-document research and local synthetic tests are distinct from real-user usability acceptance. Optional spatial work follows after v1.1 acceptance; the 2D journey remains the default.
 
+## Sharing notice on the owner's forms
+
+- The event form explains beside the note field that full sharing lets the recipient see this event's location and note. The friend visibility editor explains the same rule at the choice, including that assignment submission status is private.
+- The event scope and friend scope-target controls allow long choices to wrap at larger text sizes. Focused Flutter widget tests exercised both production screens at 350 dp and 200% text, including selecting full visibility. Run `flutter test --no-pub test/event_form_screen_test.dart test/friend_visibility_settings_screen_test.dart test/calendar_visibility_screen_test.dart` from `apps/mobile`.
+
 ## Sync warning contrast candidate
 
 - The light-theme Android image from connected APK `2870edee…` measured 2.872:1 for the warning message and 1.448:1 for the “確認” action. The candidate uses the existing semantic warning color pair for its container, icon, message, and enabled action. The notice and error banners also pair their container with its designated foreground.

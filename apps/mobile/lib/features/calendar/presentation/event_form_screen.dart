@@ -166,14 +166,19 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
                     ),
                     maxLines: 3,
                   ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '「詳細まで」共有すると、この予定の場所とメモが相手に表示されます。'
+                    '課題の提出状況は共有されません。',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<_EventVisibilityChoice>(
                     key: const Key('event-visibility'),
                     initialValue: _visibility,
-                    decoration: const InputDecoration(
-                      labelText: '公開範囲',
-                      suffixText: '予定ごとの設定',
-                    ),
+                    isExpanded: true,
+                    itemHeight: null,
+                    decoration: const InputDecoration(labelText: 'この予定の公開範囲'),
                     items: const [
                       DropdownMenuItem(
                         value: _EventVisibilityChoice.inherit,

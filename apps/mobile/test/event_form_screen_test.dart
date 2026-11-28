@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' show Variable;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +11,51 @@ import 'package:university_schedule_mobile/features/timetable/data/local_schedul
 import 'package:university_schedule_mobile/local_db/app_database.dart' as local;
 
 void main() {
+  testWidgets('event form explains the shared note at 350 dp and 200% text',
+      (tester) async {
+    tester.view.physicalSize = const Size(350, 780);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final db = local.AppDatabase(NativeDatabase.memory());
+    final router = _router(initialLocation: '/events/new');
+    addTearDown(db.close);
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(ProviderScope(
+      overrides: _scheduleOverrides(db),
+      child: MaterialApp.router(theme: AppTheme.light(), routerConfig: router),
+    ));
+    await tester.pumpAndSettle();
+
+    final notice = find.text(
+      '「詳細まで」共有すると、この予定の場所とメモが相手に表示されます。'
+      '課題の提出状況は共有されません。',
+    );
+    final formList = find.byKey(const Key('event-form-list'));
+    final formScroll =
+        find.descendant(of: formList, matching: find.byType(Scrollable)).first;
+    await tester.scrollUntilVisible(notice, 140, scrollable: formScroll);
+    await tester.pumpAndSettle();
+    expect(notice.hitTestable(), findsOneWidget);
+    expect(tester.renderObject<RenderParagraph>(notice).didExceedMaxLines,
+        isFalse);
+
+    final scope = find.byKey(const Key('event-visibility'));
+    await tester.ensureVisible(scope);
+    await tester.pumpAndSettle();
+    await tester.tap(scope);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('詳細まで').last);
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: scope, matching: find.text('詳細まで')),
+        findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('event form persists explicit calendar inheritance as NULL',
       (tester) async {
     tester.view.physicalSize = const Size(1440, 3120);

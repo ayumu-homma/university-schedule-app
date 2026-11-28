@@ -89,7 +89,7 @@ class VisibilitySettingsScreen extends ConsumerWidget {
         VisibilityLevel.private => '対象の予定を返しません',
         VisibilityLevel.busyOnly => '時間と「予定あり」だけを返します',
         VisibilityLevel.titleOnly => '許可されたタイトル・時間・種別を返します',
-        VisibilityLevel.full => '許可された詳細まで返します。個人メモや提出状態は含みません',
+        VisibilityLevel.full => '予定の場所とメモが相手に表示されます。課題の提出状況は共有されません。',
       };
 }
 
@@ -200,6 +200,8 @@ class _FriendVisibilityCardState extends ConsumerState<_FriendVisibilityCard> {
             ),
             DropdownButtonFormField<String>(
               initialValue: _targetKind,
+              isExpanded: true,
+              itemHeight: null,
               decoration: const InputDecoration(labelText: '対象'),
               items: const [
                 DropdownMenuItem(value: 'default', child: Text('この友だちへの初期値')),
@@ -411,6 +413,6 @@ class _FriendVisibilityCardState extends ConsumerState<_FriendVisibilityCard> {
         VisibilityLevel.private => '予定を共有しません',
         VisibilityLevel.busyOnly => '時刻と予定ありだけ',
         VisibilityLevel.titleOnly => 'タイトルと種別まで',
-        VisibilityLevel.full => '許可された予定詳細まで',
+        VisibilityLevel.full => '予定の場所とメモが相手に表示されます。課題の提出状況は共有されません。',
       };
 }
