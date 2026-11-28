@@ -13,6 +13,8 @@ See [UX research](UX_RESEARCH_V1_1.md) and [design system](UX_DESIGN_SYSTEM.md) 
 
 - The next local candidate also has a one-page sample PDF with three candidates. Its ordinary add menu shows the original lines, allows correction and registers one assignment and one test, leaving the unknown deadline unselected. A different PDF is rejected by the local demo. [Sample PDF walkthrough](LOCAL_DEMO_SAMPLE_PDF.md).
 
+- The Android upgrade from schema 20 first exposed a gap in the production storage preparation gate. The next candidate includes schema 20 in the explicit list of supported inputs, then allows Drift to migrate it to 21. The storage preparation regression test exercises the committed database before opening it with Drift and keeps the rejection of future schemas.
+
 ## Personal study planning in progress
 
 - The local demo with workload navigation source `a399f1c74a2cc7d3723d34905509775961abcf2a` passed the six comparison tasks on Android API 36. At 200% text size the workload tab kept each word on its own line at 360 dp and 411.4 dp. Both widths kept the normal tap route. See [the first-use guide](LOCAL_DEMO_FIRST_USE.md) for the fixed APK, inputs and screenshots. The physical notice measurements in the [acceptance walkthrough](LOCAL_ACCEPTANCE_WALKTHROUGH.md) apply to the preceding APK.

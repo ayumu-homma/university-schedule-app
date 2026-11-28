@@ -553,6 +553,7 @@ class StoragePreparation {
             _legacySourceSchemaVersion,
             18,
             19,
+            20,
             _currentStorageSchemaVersion,
           }.contains(db.select('PRAGMA user_version').single.values.single),
           'storage_schema_version_unsupported');

@@ -140,6 +140,50 @@ void main() {
     }
   });
 
+  test('accepts a committed version 20 database before the deadline migration',
+      () async {
+    final region = demo();
+    const storage = StoragePreparation();
+    final prepared = await storage.prepare(root, region);
+    final file = File(prepared.databasePath);
+    final oldDatabase = AppDatabase(NativeDatabase(file));
+    try {
+      await DriftDemoSeeder(oldDatabase).seed();
+      await oldDatabase.customStatement(
+        'ALTER TABLE assignments DROP COLUMN due_date_only',
+      );
+      await oldDatabase.customStatement('PRAGMA user_version = 20');
+    } finally {
+      await oldDatabase.close();
+    }
+
+    expect((await storage.prepare(root, region)).databasePath, file.path);
+    final upgraded = AppDatabase(NativeDatabase(file));
+    try {
+      final assignments = await upgraded.select(upgraded.assignments).get();
+      expect(assignments, isNotEmpty);
+      expect(assignments.every((row) => !row.dueDateOnly), isTrue);
+      final version =
+          await upgraded.customSelect('PRAGMA user_version').getSingle();
+      expect(
+          version.read<int>('user_version'), appDatabaseCurrentSchemaVersion);
+    } finally {
+      await upgraded.close();
+    }
+
+    final future = sql.sqlite3.open(file.path);
+    try {
+      future.execute(
+          'PRAGMA user_version = ${appDatabaseCurrentSchemaVersion + 1}');
+    } finally {
+      future.close();
+    }
+    await expectLater(
+      storage.prepare(root, region),
+      throwsA(reason('storage_schema_version_unsupported')),
+    );
+  });
+
   test('reopens a committed database that needs rollback journal recovery',
       () async {
     final region = live('local', 'http://127.0.0.1:54321');
