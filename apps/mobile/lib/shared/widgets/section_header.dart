@@ -34,7 +34,8 @@ class AppSectionHeader extends StatelessWidget {
           child: Semantics(
             header: true,
             child: Text(
-              count == null ? title : '$title（$count件）',
+              count == null ? title : '$title（$count\u2060件）',
+              semanticsLabel: count == null ? null : '$title（$count件）',
               style: Theme.of(context).textTheme.titleMedium,
             ),
           ),

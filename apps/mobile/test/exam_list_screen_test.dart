@@ -27,10 +27,10 @@ void main() {
     await tester.pumpWidget(_testApp(state: state, now: now));
     await tester.pumpAndSettle();
 
-    expect(find.text('今日のテスト（1件）'), findsOneWidget);
-    expect(find.text('今週のテスト（1件）'), findsOneWidget);
-    expect(find.text('それ以降のテスト（1件）'), findsOneWidget);
-    expect(find.text('終了したテスト（1件）'), findsOneWidget);
+    expect(find.text('今日のテスト（1\u2060件）'), findsOneWidget);
+    expect(find.text('今週のテスト（1\u2060件）'), findsOneWidget);
+    expect(find.text('それ以降のテスト（1\u2060件）'), findsOneWidget);
+    expect(find.text('終了したテスト（1\u2060件）'), findsOneWidget);
     expect(find.text('今日の中間試験'), findsOneWidget);
     expect(find.text('来週以降の期末試験'), findsOneWidget);
     expect(tester.takeException(), isNull);

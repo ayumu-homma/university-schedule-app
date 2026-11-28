@@ -354,6 +354,15 @@ void main() {
       final router = _router();
       addTearDown(router.dispose);
       final state = _state(now: now).copyWith(
+        exams: [
+          Exam(
+            id: 'completed-exam',
+            ownerUserId: 'student',
+            title: '終了した中間テスト',
+            startAt: _jst(2026, 7, 14, 10),
+            endAt: _jst(2026, 7, 14, 11),
+          ),
+        ],
         assignments: [
           for (var index = 0; index < 12; index++)
             Assignment(
@@ -386,6 +395,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ExamListScreen), findsOneWidget);
       _expectCountOnOneLine(tester, 'テスト 1\u2060件', '1');
+      const examHeading = '終了したテスト（1\u2060件）';
+      _expectCountOnOneLine(tester, examHeading, '1', includeParentheses: true);
+      expect(tester.widget<Text>(find.text(examHeading)).semanticsLabel,
+          '終了したテスト（1件）');
       expect(tester.takeException(), isNull);
     });
   }
@@ -484,11 +497,17 @@ void main() {
   }
 }
 
-void _expectCountOnOneLine(WidgetTester tester, String text, String digits) {
+void _expectCountOnOneLine(
+  WidgetTester tester,
+  String text,
+  String digits, {
+  bool includeParentheses = false,
+}) {
   final paragraph = tester.renderObject<RenderParagraph>(
     find.descendant(of: find.text(text), matching: find.byType(RichText)),
   );
-  final occurrence = '$digits\u2060件';
+  final occurrence =
+      includeParentheses ? '（$digits\u2060件）' : '$digits\u2060件';
   expect(text, contains(occurrence));
   for (var start = text.indexOf(occurrence);
       start >= 0;
