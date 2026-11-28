@@ -5,6 +5,7 @@ import '../../../core/sync/sync_queue.dart';
 import '../../../core/sync/sync_coordinator.dart';
 import '../../../core/sync/sync_worker.dart';
 import '../../../core/time/app_clock.dart';
+import '../../../local_db/app_database.dart' show SyncQueueEntry;
 import '../../assignment/application/assignment_undo.dart';
 import '../data/local_schedule_repository.dart';
 import 'schedule_sync_runtime.dart';
@@ -437,10 +438,14 @@ class DemoAppController extends StreamNotifier<DemoAppState> {
     return result;
   }
 
-  Future<void> resolveSyncConflictServerWins(String clientMutationId) async {
-    await ref
-        .read(scheduleSyncStoreProvider)
-        .resolveConflictServerWins(clientMutationId);
+  Future<void> resolveSyncConflictServerWins(
+    String clientMutationId, {
+    SyncQueueEntry? expectedConflict,
+  }) async {
+    await ref.read(scheduleSyncStoreProvider).resolveConflictServerWins(
+          clientMutationId,
+          expectedConflict: expectedConflict,
+        );
     await ref
         .read(scheduleSyncRuntimeProvider.notifier)
         .trigger(SyncTrigger.localMutation);

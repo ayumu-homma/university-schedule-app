@@ -7,6 +7,7 @@ import '../../../core/config/app_config.dart';
 import '../../../core/config/app_config_provider.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/links/external_uri_launcher.dart';
+import '../../../local_db/app_database.dart' show SyncQueueEntry;
 import '../../../shared/widgets/mvp_scaffold.dart';
 import '../../auth/application/auth_action_controller.dart';
 import '../../auth/application/auth_providers.dart';
@@ -15,6 +16,7 @@ import '../../timetable/application/demo_app_controller.dart';
 import '../../timetable/application/schedule_sync_runtime.dart';
 import '../../../core/sync/sync_coordinator.dart';
 import 'account_policy_settings_section.dart';
+import 'assignment_conflict_preview.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -174,71 +176,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
               if (!config.demoMode)
                 for (final mutation in actionableMutations.take(10))
-                  ListTile(
-                    dense: true,
-                    title: Text(
-                      '${mutation.entityType} ${mutation.operation}',
-                    ),
-                    subtitle: Text(mutation.entityId),
-                    trailing: mutation.status == 'conflict'
-                        ? TextButton(
-                            onPressed: () async {
-                              final confirmed = await showDialog<bool>(
-                                    context: context,
-                                    builder: (dialogContext) => AlertDialog(
-                                      title: const Text('サーバー版を使用しますか？'),
-                                      content: const Text(
-                                        'この端末の競合中の変更を破棄し、'
-                                        'サーバーに保存された版へ戻します。',
-                                      ),
-                                      actions: [
-                                        TextButton(
-                                          onPressed: () => Navigator.pop(
-                                            dialogContext,
-                                            false,
-                                          ),
-                                          child: const Text('キャンセル'),
-                                        ),
-                                        FilledButton(
-                                          onPressed: () => Navigator.pop(
-                                            dialogContext,
-                                            true,
-                                          ),
-                                          child: const Text('サーバー版を使用'),
-                                        ),
-                                      ],
-                                    ),
-                                  ) ??
-                                  false;
-                              if (!confirmed || !context.mounted) return;
-                              final messenger = ScaffoldMessenger.of(context);
-                              try {
-                                await ref
-                                    .read(
-                                      demoAppControllerProvider.notifier,
-                                    )
-                                    .resolveSyncConflictServerWins(
-                                      mutation.clientMutationId,
-                                    );
-                                if (!context.mounted) return;
-                                messenger.showSnackBar(
-                                  const SnackBar(
-                                    content: Text('サーバー版で競合を解決しました。'),
-                                  ),
-                                );
-                              } on Object {
-                                if (!context.mounted) return;
-                                messenger.showSnackBar(
-                                  const SnackBar(
-                                    content: Text('競合を解決できませんでした。'),
-                                  ),
-                                );
-                              }
-                            },
-                            child: const Text('サーバー版'),
-                          )
-                        : Text(mutation.status),
-                  ),
+                  _buildSyncMutationTile(mutation),
             ],
           ),
           const Divider(),
@@ -274,6 +212,55 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ],
       ),
     );
+  }
+
+  Widget _buildSyncMutationTile(SyncQueueEntry mutation) {
+    final conflict = mutation.status == 'conflict';
+    final assignment = conflict && mutation.entityType == 'assignment'
+        ? AssignmentConflictPreview.fromMutation(mutation)
+        : null;
+    return ListTile(
+      dense: true,
+      title: Text(
+        assignment?.title ?? '${mutation.entityType} ${mutation.operation}',
+      ),
+      subtitle: Text(conflict ? '同期の競合' : mutation.entityId),
+      trailing: conflict
+          ? TextButton(
+              onPressed: () => _confirmServerVersion(mutation, assignment),
+              child: const Text('サーバー版'),
+            )
+          : Text(mutation.status),
+    );
+  }
+
+  Future<void> _confirmServerVersion(
+    SyncQueueEntry mutation,
+    AssignmentConflictPreview? assignment,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => SyncConflictResolutionDialog(assignment: assignment),
+    );
+    if (confirmed != true || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref
+          .read(demoAppControllerProvider.notifier)
+          .resolveSyncConflictServerWins(
+            mutation.clientMutationId,
+            expectedConflict: assignment == null ? null : mutation,
+          );
+      if (!mounted) return;
+      messenger.showSnackBar(
+        const SnackBar(content: Text('サーバー版で競合を解決しました。')),
+      );
+    } on Object {
+      if (!mounted) return;
+      messenger.showSnackBar(
+        const SnackBar(content: Text('競合を解決できませんでした。')),
+      );
+    }
   }
 
   Future<void> _signOut() async {

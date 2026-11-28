@@ -170,6 +170,7 @@ class DriftScheduleSyncStore {
   Future<void> resolveConflictServerWins(
     String clientMutationId, {
     DateTime? resolvedAt,
+    local.SyncQueueEntry? expectedConflict,
   }) async {
     if (clientMutationId.trim().isEmpty) {
       throw ArgumentError.value(
@@ -195,6 +196,20 @@ class DriftScheduleSyncStore {
           row.conflictCursor == null ||
           row.serverPayloadJson == null) {
         throw StateError('A canonical server conflict is unavailable.');
+      }
+      if (expectedConflict != null && row != expectedConflict) {
+        throw StateError('The displayed conflict has changed.');
+      }
+      if (expectedConflict != null && row.entityType == 'assignment') {
+        final newerAssignment = await (db.select(db.assignments)
+              ..where((assignment) =>
+                  assignment.id.equals(row.entityId) &
+                  assignment.ownerUserId.equals(ownerUserId) &
+                  assignment.version.isBiggerThanValue(row.serverVersion!)))
+            .getSingleOrNull();
+        if (newerAssignment != null) {
+          throw StateError('The assignment changed after the conflict.');
+        }
       }
       final payload = _decodePayload(row.serverPayloadJson!);
       final deletedAt = _nullableDateTime(payload['deletedAt']);

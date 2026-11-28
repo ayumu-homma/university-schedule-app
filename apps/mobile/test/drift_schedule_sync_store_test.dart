@@ -22,6 +22,98 @@ void main() {
 
   tearDown(() => db.close());
 
+  for (final (localHour, serverHour) in [(19, 18), (18, 19)]) {
+    test('assignment server-wins applies the previewed $serverHour:00',
+        () async {
+      final localDeadline = DateTime.utc(2026, 7, 11, localHour - 9);
+      final serverDeadline = DateTime.utc(2026, 7, 11, serverHour - 9);
+      final original = _assignmentChange(cursor: 1);
+      await db.assignmentDao.upsertAssignment(
+        local.AssignmentsCompanion.insert(
+          id: original.entityId,
+          ownerUserId: owner,
+          title: '架空課題',
+          dueAt: localDeadline,
+          updatedAt: Value(DateTime.utc(2026, 7, 10)),
+          version: const Value(2),
+        ),
+      );
+      await queue.enqueue(
+        PendingMutation(
+          clientMutationId: 'fictional-assignment-edit',
+          ownerUserId: owner,
+          entityType: original.entityType,
+          entityId: original.entityId,
+          operation: SyncOperation.update,
+          baseVersion: 1,
+          payload: {
+            ...original.payload,
+            'title': '架空課題',
+            'dueAt': localDeadline.toIso8601String(),
+            'version': 2,
+          },
+          createdAt: DateTime.utc(2026, 7, 10),
+        ),
+      );
+      final claimed = (await queue.claimNext(now: DateTime.utc(2026, 7, 10)))!;
+      await store.acknowledge(
+        claimed,
+        ScheduleMutationAck(
+          clientMutationId: claimed.clientMutationId,
+          outcome: ScheduleMutationOutcome.conflict,
+          entityType: claimed.entityType,
+          entityId: claimed.entityId,
+          operation: claimed.operation,
+          change: ScheduleDeltaChange(
+            changeCursor: 2,
+            entityType: claimed.entityType,
+            entityId: claimed.entityId,
+            operation: ScheduleDeltaOperation.upsert,
+            serverVersion: 2,
+            payload: {
+              ...original.payload,
+              'title': '架空課題',
+              'dueAt': serverDeadline.toIso8601String(),
+              'version': 2,
+            },
+          ),
+          replayed: false,
+        ),
+        acknowledgedAt: DateTime.utc(2026, 7, 10, 0, 1),
+      );
+
+      final previewed = (await db.syncQueueDao.allMutations(owner)).single;
+      final changedSnapshot = previewed.copyWith(serverVersion: const Value(3));
+      await expectLater(
+        store.resolveConflictServerWins(
+          claimed.clientMutationId,
+          expectedConflict: changedSnapshot,
+        ),
+        throwsStateError,
+      );
+      final before =
+          await db.assignmentDao.assignmentById(original.entityId, owner);
+      expect(before?.dueAt.toUtc(), localDeadline);
+      expect((await queue.all()).single.status, SyncMutationStatus.conflict);
+
+      await store.resolveConflictServerWins(
+        claimed.clientMutationId,
+        expectedConflict: previewed,
+      );
+      final after =
+          await db.assignmentDao.assignmentById(original.entityId, owner);
+      expect(after?.dueAt.toUtc(), serverDeadline);
+      expect(after?.version, 2);
+      expect(
+          (await db.syncQueueDao.allMutations(owner))
+              .single
+              .completionProvenance,
+          local.scheduleSyncCompletionServerWins);
+      expect(
+          await queue.claimNext(now: DateTime.utc(2026, 7, 10, 0, 3)), isNull);
+    });
+  }
+
   test('successful ack atomically applies canonical row and clears outbox',
       () async {
     await _insertCourse(db, title: 'optimistic');
