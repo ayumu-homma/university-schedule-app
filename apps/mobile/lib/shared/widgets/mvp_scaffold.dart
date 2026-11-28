@@ -57,24 +57,28 @@ class MvpScaffold extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [banner, Expanded(child: child)],
           );
-    final destinations = const [
-      NavigationDestination(
+    final splitWorkloadLabel = !showRail &&
+        (size.width < 390 || MediaQuery.textScalerOf(context).scale(12) > 14);
+    final destinations = [
+      const NavigationDestination(
           icon: Icon(Icons.home_outlined),
           selectedIcon: Icon(Icons.home),
           label: 'ホーム'),
-      NavigationDestination(
+      const NavigationDestination(
           icon: Icon(Icons.table_chart_outlined),
           selectedIcon: Icon(Icons.table_chart),
           label: '時間割'),
       NavigationDestination(
-          icon: Icon(Icons.assignment_outlined),
-          selectedIcon: Icon(Icons.assignment),
-          label: '課題・テスト'),
-      NavigationDestination(
+        icon: const Icon(Icons.assignment_outlined),
+        selectedIcon: const Icon(Icons.assignment),
+        label: splitWorkloadLabel ? '課題\nテスト' : '課題・テスト',
+        tooltip: '課題・テスト',
+      ),
+      const NavigationDestination(
           icon: Icon(Icons.calendar_month_outlined),
           selectedIcon: Icon(Icons.calendar_month),
           label: 'カレンダー'),
-      NavigationDestination(
+      const NavigationDestination(
           icon: Icon(Icons.groups_outlined),
           selectedIcon: Icon(Icons.groups),
           label: '共有'),

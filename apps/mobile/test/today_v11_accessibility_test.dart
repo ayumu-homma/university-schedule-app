@@ -48,7 +48,12 @@ void main() {
       ),
       findsOneWidget,
     );
+    final deadlineAction = find.byKey(const Key('today-count-assignments'));
     expect(find.text('締切 2件'), findsOneWidget);
+    expect(
+      tester.getRect(focusCourse).bottom,
+      lessThan(tester.getRect(deadlineAction).top),
+    );
     expect(find.text('テスト 1件'), findsOneWidget);
     expect(focusCourse, findsOneWidget);
 

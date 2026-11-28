@@ -102,7 +102,7 @@ void main() {
 
       // The workload route is reached through the app navigation. Submitting
       // and Undoing must affect the same Drift rows observed by the UI.
-      await tester.tap(find.text('課題・テスト').last);
+      await tester.tap(find.byTooltip('課題・テスト'));
       await tester.pumpAndSettle();
       expect(find.byType(AssignmentListScreen), findsOneWidget);
       final before = await repository.pendingMutations(

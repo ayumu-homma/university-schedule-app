@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:university_schedule_mobile/app/theme/app_theme.dart';
@@ -64,6 +65,32 @@ void main() {
           isTablet ? findsOneWidget : findsNothing);
       expect(
           find.byType(NavigationBar), isTablet ? findsNothing : findsOneWidget);
+      if (!isTablet) {
+        final workload = find.byTooltip('課題・テスト');
+        final label = find.descendant(
+          of: workload,
+          matching: find.text('課題\nテスト'),
+        );
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(of: label, matching: find.byType(RichText)),
+        );
+        final firstLine = paragraph.getBoxesForSelection(
+          const TextSelection(baseOffset: 0, extentOffset: 2),
+        );
+        final secondLine = paragraph.getBoxesForSelection(
+          const TextSelection(baseOffset: 3, extentOffset: 6),
+        );
+        expect(firstLine, hasLength(1));
+        expect(secondLine, hasLength(1));
+        expect(firstLine.single.top, lessThan(secondLine.single.top));
+        expect(tester.getSize(workload).height, greaterThanOrEqualTo(48));
+        expect(tester.getSize(workload).width, greaterThanOrEqualTo(48));
+        await tester.tap(workload);
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, '/assignments');
+      } else {
+        expect(find.text('課題・テスト'), findsOneWidget);
+      }
       await tester.tap(find.text('カレンダー').last);
       await tester.pumpAndSettle();
       expect(router.state.uri.path, '/calendar');

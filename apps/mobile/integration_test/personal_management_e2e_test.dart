@@ -10657,7 +10657,7 @@ Future<void> _openNavigationDestination(
 ) async {
   final destination = find.descendant(
     of: find.byType(NavigationBar),
-    matching: find.text(label),
+    matching: find.byTooltip(label),
   );
   await _tap(tester, destination);
   await _waitFor(
