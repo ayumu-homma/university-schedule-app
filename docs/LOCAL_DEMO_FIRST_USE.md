@@ -153,4 +153,6 @@ flutter test test/demo_first_use_test.dart test/document_import_composition_test
 
 Windowsでは `flutter analyze --no-pub` が指摘0件、共通Dartテストが98件合格でした。Flutterの対象試験では、予定編集による50/40・0/90・70/20の再計算、ファイル版SQLiteの再オープン、アカウント別の下書き、v18・v19の移行、TXTの編集直後の確定を確認しました。
 
-TXT解析は「課題名」と直後の「提出期限」の2行を読み取ります。大学LMSとの連携や画像・PDF読み取りはこのローカル入口の対象外です。接続用ビルドは [検証記録](TESTING.md) を参照してください。
+単体・ウィジェットのローカル全件を追試するには、同じ `apps/mobile` ディレクトリから `python ../../scripts/run_flutter_local_tests.py` を実行します。クリーン取得したWindows環境では、同ランナーの `--list` で選んだ143ファイルを `flutter test --no-pub --enable-vmservice --concurrency=1 --reporter expanded` に渡し、864件合格、3件スキップ、失敗0件でした。認証済みバックエンドを使う接続テストは [検証記録](TESTING.md) に手順があります。
+
+TXT解析は「課題名」と直後の「提出期限」の2行を読み取ります。大学LMSとの連携や画像・PDF読み取りはこのローカル入口の対象外です。

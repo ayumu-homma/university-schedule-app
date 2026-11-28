@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:university_schedule_mobile/local_db/app_database.dart' as local;
 
 void main() {
-  test('v18 to v19 preserves values and defaults while enabling NULL',
+  test('v18 upgrade preserves visibility values and defaults and allows NULL',
       () async {
     final db = _version18Database();
     addTearDown(db.close);
@@ -12,7 +12,7 @@ void main() {
         .customSelect('PRAGMA user_version')
         .map((row) => row.read<int>('user_version'))
         .getSingle();
-    expect(version, 19);
+    expect(version, local.appDatabaseCurrentSchemaVersion);
 
     final calendar = await db
         .customSelect(

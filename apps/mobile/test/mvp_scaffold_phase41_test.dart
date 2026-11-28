@@ -49,12 +49,19 @@ void main() {
           await tester.pumpAndSettle();
 
           expect(tester.takeException(), isNull);
-          final navigationBar = tester.getRect(find.byType(NavigationBar));
+          final navigationBarFinder = find.byType(NavigationBar);
+          final navigationBar = tester.getRect(navigationBarFinder);
+          final destinations = tester
+              .widget<NavigationBar>(navigationBarFinder)
+              .destinations
+              .cast<NavigationDestination>();
           expect(navigationBar.height, greaterThanOrEqualTo(48));
           expect(navigationBar.width / labels.length, greaterThanOrEqualTo(48));
           for (var index = 0; index < labels.length; index++) {
-            final label = labels[index];
-            final labelRect = tester.getRect(find.text(label).last);
+            final label = destinations[index].label;
+            expect(label.replaceAll('\n', '・'), labels[index]);
+            final renderedLabel = find.text(label).last;
+            final labelRect = tester.getRect(renderedLabel);
             final destinationLeft = navigationBar.left +
                 navigationBar.width * index / labels.length;
             final destinationRight = navigationBar.left +
@@ -68,7 +75,7 @@ void main() {
               lessThanOrEqualTo(navigationBar.bottom + 0.5),
             );
 
-            await tester.tap(find.text(label).last);
+            await tester.tap(renderedLabel);
             await tester.pumpAndSettle();
             expect(router.state.uri.path, paths[index]);
             expect(

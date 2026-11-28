@@ -8,6 +8,8 @@ See [UX research](UX_RESEARCH_V1_1.md) and [design system](UX_DESIGN_SYSTEM.md) 
 
 ## Personal study planning in progress
 
+- The local demo with workload navigation source `a399f1c74a2cc7d3723d34905509775961abcf2a` passed the six comparison tasks on Android API 36. At 200% text size the workload tab kept each word on its own line at 360 dp and 411.4 dp. Both widths kept the normal tap route. See [the first-use guide](LOCAL_DEMO_FIRST_USE.md) for the fixed APK, inputs and screenshots. The physical notice measurements in the [acceptance walkthrough](LOCAL_ACCEPTANCE_WALKTHROUGH.md) apply to the preceding APK.
+
 - The follow-up local demo offers a first-run choice, reads labelled UTF-8 assignment deadlines and retains study planner inputs in SQLite by owner, term, assignment and day. Windows Flutter tests exercised the ordinary event editor for 50/40, 0/90 and 70/20 and reopened file-backed databases to verify isolation and persistence. See [the follow-up walkthrough](LOCAL_DEMO_FIRST_USE.md) for the inputs and commands.
 
 - The work started from public main at `e2816e49122807bb8012a5752d88240b70f7f986` with a clean checkout. The local Flutter 3.44.4 / Dart 3.12.2 toolchain resolved the locked mobile dependencies and generated the Drift sources.
