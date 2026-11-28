@@ -2,12 +2,16 @@
 
 Flutter 3.44.4、Dart 3.12.2、JDK 21、Android SDKを使います。[以前のAndroid実測とクリーン取得手順](LOCAL_ACCEPTANCE_WALKTHROUGH.md)
 
-クリーンなチェックアウトの `apps/mobile` で依存を固定し、Driftを生成してからビルドします。
+この手順のソースは `9b7a5e04c7f4b4d195770422ee9a3b5348bded3d` です。取得したリポジトリでそのコミットに切り替え、`git status --short` の出力が空であることを確認します。`apps/mobile` で依存を固定し、Driftを生成してからビルドします。
+
+外部配布用のビルドでは、ソース、Flutter SDK、Pubキャッシュを個人名の入らないパスに置きます。`.dart_tool/package_config.json` の参照先を確認し、分離したシンボルはAPKと別に保管します。署名を確認し、APKを展開して開発用データや作業PCのパスが残っていないことを照合します。
+
+作成したProfile候補のSHA-256は `42ee2d57b964a93f28684da8668a7e6abc215b3012c306dfafba2eb9330ed2b7` です。ARM64とx86_64のアプリライブラリ、Flutter資産、Android資産を含む598項目を展開して検査し、APK署名v2を確認しました。Androidでの起動試験はこの候補で行います。
 
 ```powershell
 flutter pub get --enforce-lockfile
 dart run build_runner build --delete-conflicting-outputs
-flutter build apk --flavor staging --profile --target-platform android-arm64,android-x64 `
+flutter build apk --no-pub --flavor staging --profile --target-platform android-arm64,android-x64 `
   --split-debug-info "$env:TEMP/uni-schedule-profile-symbols" `
   --dart-define=APP_ENV=local `
   --dart-define=APP_DEMO_MODE=true `
@@ -44,5 +48,7 @@ flutter test test/demo_first_use_test.dart test/document_import_composition_test
   test/document_import_chat_screen_test.dart test/personal_study_plan_sheet_test.dart `
   test/app_database_migration_test.dart test/storage_preparation_test.dart
 ```
+
+Windowsでは `flutter analyze --no-pub` が指摘0件、共通Dartテストが98件合格でした。Flutterの対象試験では、予定編集による50/40・0/90・70/20の再計算、ファイル版SQLiteの再オープン、アカウント別の下書き、v18・v19の移行、TXTの編集直後の確定を確認しました。
 
 TXT解析は「課題名」と直後の「提出期限」の2行を読み取ります。大学LMSとの連携や画像・PDF読み取りはこのローカル入口の対象外です。接続用ビルドは [検証記録](TESTING.md) を参照してください。
