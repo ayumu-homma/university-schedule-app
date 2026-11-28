@@ -120,6 +120,7 @@ UNIVERSITY_SCHEDULE_LOCAL_SYNC_TEST=1 \
 LOCAL_SUPABASE_URL="$api_url" \
 LOCAL_SUPABASE_PUBLISHABLE_KEY="$publishable_key" \
 flutter test tool_tests/schedule_sync_local_supabase_test.dart \
+  tool_tests/phase6_auth_sync_local_supabase_test.dart \
   --reporter expanded
 
 unset publishable_key

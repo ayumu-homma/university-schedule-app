@@ -160,6 +160,29 @@ void main() {
       final successMessage = find.text('2件を登録しました');
       await _scrollUpUntilBuilt(tester, successMessage);
       expect(successMessage, findsOneWidget);
+      final confirmationCard = find.ancestor(
+        of: successMessage,
+        matching: find.byType(Card),
+      );
+      final background = tester.widget<Card>(confirmationCard).color!;
+      final confirmationTheme = Theme.of(tester.element(successMessage));
+      expect(
+        tester.widget<Text>(successMessage).style?.color,
+        confirmationTheme.colorScheme.onPrimaryContainer,
+      );
+      for (final label in ['課題一覧を見る', '試験一覧を見る']) {
+        final action = tester.widget<TextButton>(
+          find.widgetWithText(TextButton, label),
+        );
+        final foreground = action.style?.foregroundColor?.resolve({});
+        expect(foreground, confirmationTheme.colorScheme.onPrimaryContainer);
+        final backgroundLuminance = background.computeLuminance();
+        final foregroundLuminance = foreground!.computeLuminance();
+        final contrast = backgroundLuminance > foregroundLuminance
+            ? (backgroundLuminance + 0.05) / (foregroundLuminance + 0.05)
+            : (foregroundLuminance + 0.05) / (backgroundLuminance + 0.05);
+        expect(contrast, greaterThanOrEqualTo(4.5));
+      }
       expect(await database.select(database.assignments).get(), hasLength(1));
       expect(await database.select(database.exams).get(), hasLength(1));
       expect(

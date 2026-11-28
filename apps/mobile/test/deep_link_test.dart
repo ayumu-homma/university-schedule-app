@@ -246,6 +246,7 @@ void main() {
     for (final value in [
       'unischedule://today?source=notification',
       'unischedule://today?source=morning-alarm&next=/settings',
+      'unischedule://today?source=morning-alarm&scope=synthetic',
       'unischedule://today?source=morning-alarm&source=notification',
       'unischedule://today?source=morning-alarm&',
       'unischedule://today#',

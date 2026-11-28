@@ -2,9 +2,13 @@ package jp.universityschedule.scope
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.app.NotificationManager
 import android.app.Notification
 import android.app.job.JobScheduler
+import jp.universityschedule.alarm.morningAlarmTodayIntent
+import jp.universityschedule.app.BuildConfig
+import jp.universityschedule.app.validatedNativeLaunch
 import jp.universityschedule.notification.LocalNotificationCoordinator
 import jp.universityschedule.notification.LOCAL_NOTIFICATION_SUMMARY_ID
 import jp.universityschedule.notification.NotificationRefillContract
@@ -70,6 +74,48 @@ class NativeScopeFenceTest {
         assertNotEquals(firstA.generation, secondA.generation)
         assertTrue(NativeScopeFence.matchesIntent(context, scopedIntent(secondA)))
         assertFalse(NativeScopeFence.matchesIntent(context, oldIntent))
+    }
+
+    @Test
+    fun widgetLaunchStripsOnlyItsVerifiedActivationFragment() {
+        val regionId = "a".repeat(64)
+        NativeScopeFence.prepare(context, regionId)
+        val owner = NativeScopeFence.activate(context, regionId, "b".repeat(64))
+        val canonical = "${BuildConfig.DEEP_LINK_SCHEME}://course/course-algo"
+        val captured = scopedIntent(owner).apply {
+            action = Intent.ACTION_VIEW
+            data = Uri.parse(canonical).buildUpon()
+                .fragment("scope=${owner.activationToken}")
+                .build()
+        }
+
+        val launch = requireNotNull(validatedNativeLaunch(context, captured))
+        assertEquals(canonical, launch.dataString)
+        assertTrue(NativeScopeFence.matchesIntent(context, launch))
+        assertTrue(captured.data?.fragment?.startsWith("scope=") == true)
+
+        val external = Intent(Intent.ACTION_VIEW, captured.data)
+        assertEquals(external.data, validatedNativeLaunch(context, external)?.data)
+        NativeScopeFence.activate(context, regionId, "c".repeat(64))
+        assertNull(validatedNativeLaunch(context, captured))
+    }
+
+    @Test
+    fun morningAlarmUsesCanonicalTodayRouteAndPreservesCapturedScope() {
+        val regionId = "a".repeat(64)
+        NativeScopeFence.prepare(context, regionId)
+        val owner = NativeScopeFence.activate(context, regionId, "b".repeat(64))
+        val captured = scopedIntent(owner)
+
+        val launch = requireNotNull(morningAlarmTodayIntent(context, captured))
+        assertEquals(Intent.ACTION_VIEW, launch.action)
+        assertEquals("${BuildConfig.DEEP_LINK_SCHEME}://today?source=morning-alarm", launch.dataString)
+        assertTrue(launch.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
+        assertTrue(NativeScopeFence.matchesIntent(context, launch))
+
+        NativeScopeFence.activate(context, regionId, "c".repeat(64))
+        assertNull(morningAlarmTodayIntent(context, captured))
+        assertFalse(NativeScopeFence.matchesIntent(context, launch))
     }
 
     @Test

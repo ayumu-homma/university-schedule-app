@@ -114,6 +114,65 @@ void main() {
       await Directory.systemTemp.createTemp('storage-preparation-test-'));
   tearDown(() async => root.delete(recursive: true));
 
+  test('reopens a committed database that needs rollback journal recovery',
+      () async {
+    final region = live('local', 'http://127.0.0.1:54321');
+    final storage = const StoragePreparation();
+    final prepared = await storage.prepare(root, region);
+    final target = File(prepared.databasePath);
+    final scratch = await target.copy(p.join(root.path, 'interrupted.sqlite'));
+    final journal = File('${target.path}-journal');
+    final writer = sql.sqlite3.open(scratch.path);
+    try {
+      writer.execute('PRAGMA journal_mode = DELETE');
+      writer.execute('PRAGMA synchronous = FULL');
+      writer.execute('PRAGMA cache_size = 8');
+      writer.execute('CREATE TABLE rollback_fixture (value BLOB NOT NULL)');
+      writer.execute('''
+        WITH RECURSIVE rows(n) AS (
+          VALUES (1) UNION ALL SELECT n + 1 FROM rows WHERE n < 32
+        )
+        INSERT INTO rollback_fixture SELECT zeroblob(8192) FROM rows
+      ''');
+      writer.execute('BEGIN IMMEDIATE');
+      writer.execute('UPDATE rollback_fixture SET value = zeroblob(4096)');
+      // The small page cache spills uncommitted pages to this scratch file.
+      // Copy the file and journal to simulate loss of the writer's OS locks.
+      await scratch.copy(target.path);
+      await File('${scratch.path}-journal').copy(journal.path);
+    } finally {
+      writer.close();
+    }
+
+    final readOnly = sql.sqlite3.open(target.path, mode: sql.OpenMode.readOnly);
+    try {
+      expect(
+        () => readOnly.select('PRAGMA integrity_check'),
+        throwsA(isA<sql.SqliteException>()
+            .having((error) => error.extendedResultCode, 'SQLite code', 776)),
+      );
+    } finally {
+      readOnly.close();
+    }
+
+    final reopened = await storage.prepare(root, region);
+    expect(reopened.databasePath, target.path);
+    expect(await journal.exists(), isFalse);
+    final recovered =
+        sql.sqlite3.open(target.path, mode: sql.OpenMode.readOnly);
+    try {
+      expect(
+        recovered
+            .select('SELECT count(*) AS n FROM rollback_fixture '
+                'WHERE length(value) = 8192')
+            .single['n'],
+        32,
+      );
+    } finally {
+      recovered.close();
+    }
+  });
+
   final currentDemoSnapshot = Platform.environment['PHASE5_DEMO_SNAPSHOT'];
   test(
       'captured current development demo is compatible without changing source',
@@ -217,7 +276,9 @@ void main() {
         live('local', 'http://localhost:54321').id);
     expect(() => AppConfig.validated(environment: 'nonsense', demoMode: true),
         throwsA(isA<Exception>()));
-  });
+  },
+      // This integration test opens the source twice and seven isolated files.
+      timeout: const Timeout(Duration(minutes: 2)));
 
   test(
       'explicit receipt imports every row and all 35 queue entries once, preserving source',

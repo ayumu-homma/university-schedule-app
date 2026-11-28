@@ -13,6 +13,7 @@ import '../../../shared/widgets/mvp_scaffold.dart';
 import '../../../shared/widgets/privacy_badge.dart';
 import '../../../shared/widgets/responsive_content.dart';
 import 'assignment_undo_feedback.dart';
+import 'personal_study_plan_sheet.dart';
 import '../../timetable/application/demo_app_controller.dart';
 
 /// Read-only assignment presentation. Editing remains a separate route so a
@@ -193,14 +194,22 @@ class _AssignmentDetailContentState
               ),
             ],
             const SizedBox(height: 24),
-            if (status != AssignmentStatus.submitted)
+            if (status != AssignmentStatus.submitted) ...[
               FilledButton.icon(
                 key: const Key('assignment-record-submission'),
                 onPressed: _updating ? null : _recordSubmission,
                 icon: const Icon(Icons.check),
                 label: const Text('提出済みを記録'),
-              )
-            else
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: _updating
+                    ? null
+                    : () => showPersonalStudyPlan(context, ref, assignment.id),
+                icon: const Icon(Icons.event_available_outlined),
+                label: const Text('空きコマ計画'),
+              ),
+            ] else
               OutlinedButton.icon(
                 key: const Key('assignment-restore-submission'),
                 onPressed: _updating ? null : _restoreSubmission,

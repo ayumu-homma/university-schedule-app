@@ -495,6 +495,12 @@ void main() {
         expect(
             conflictChanges.last.payload['title'], 'Authoritative owner edit');
         expect(conflictChanges.last.serverVersion, 2);
+        await _verifyDeadlineConflictReopen(
+          directory: temporaryDirectory,
+          ownerUserId: ownerUserId,
+          clients: [sessionClient, peerClient],
+          tomorrowJst: tomorrowJst,
+        );
       } finally {
         coordinatorA?.dispose();
         coordinatorB?.dispose();
@@ -509,6 +515,143 @@ void main() {
     },
     timeout: const Timeout(Duration(minutes: 4)),
   );
+}
+
+Future<void> _verifyDeadlineConflictReopen({
+  required Directory directory,
+  required String ownerUserId,
+  required List<SupabaseClient> clients,
+  required DateTime tomorrowJst,
+}) async {
+  for (final aReconnectsFirst in [true, false]) {
+    final files = [
+      for (final label in ['a', 'b'])
+        File('${directory.path}${Platform.pathSeparator}'
+            'deadline-$aReconnectsFirst-$label.sqlite'),
+    ];
+    final active = <int, _AssignmentHarness>{};
+    final runs = <int, SyncCoordinator>{};
+    Future<void> reopen(int device) async {
+      final coordinator = runs.remove(device);
+      coordinator?.dispose();
+      final previous = active.remove(device);
+      await previous?.database.close();
+      final db = local.AppDatabase(NativeDatabase(files[device]));
+      final harness = _AssignmentHarness(
+        database: db,
+        client: clients[device],
+        ownerUserId: ownerUserId,
+      );
+      active[device] = harness;
+      runs[device] = harness.createCoordinator();
+    }
+
+    try {
+      await reopen(0);
+      await reopen(1);
+      DateTime deadline(int hour) => domain.JapanTime.at(
+            year: tomorrowJst.year,
+            month: tomorrowJst.month,
+            day: tomorrowJst.day,
+            hour: hour,
+          );
+      const title = 'Synthetic deadline conflict';
+      final id = await active[0]!.repository.createAssignment(
+            ownerUserId: ownerUserId,
+            input: AssignmentInput(title: title, dueAt: deadline(17)),
+          );
+      await runs[0]!.synchronize();
+      await runs[1]!.synchronize();
+
+      Future<void> checkLocal(int device, int hour, int version) async {
+        final row =
+            (await active[device]!.repository.assignmentsForUser(ownerUserId))
+                .singleWhere((item) => item.id == id);
+        expect(row.version, version);
+        expect(row.dueAt.toUtc(), deadline(hour));
+      }
+
+      Future<void> checkRemote(int hour, int version) async {
+        final page = await active[0]!.gateway.pullDelta(
+              ownerUserId: ownerUserId,
+              afterCursor: 0,
+              limit: 500,
+            );
+        final changes = page.changes
+            .where((change) =>
+                change.entityType == 'assignment' && change.entityId == id)
+            .toList(growable: false);
+        expect(changes, hasLength(version));
+        expect(changes.last.serverVersion, version);
+        expect(
+          DateTime.parse(changes.last.payload['dueAt'].toString()).toUtc(),
+          deadline(hour),
+        );
+      }
+
+      for (final device in [0, 1]) {
+        await checkLocal(device, 17, 1);
+        await active[device]!.repository.updateAssignment(
+              assignmentId: id,
+              ownerUserId: ownerUserId,
+              expectedVersion: 1,
+              input:
+                  AssignmentInput(title: title, dueAt: deadline(18 + device)),
+            );
+        await reopen(device);
+        final pending = (await active[device]!.queue.all()).singleWhere(
+          (mutation) =>
+              mutation.entityId == id &&
+              mutation.status == SyncMutationStatus.pending,
+        );
+        expect(pending.baseVersion, 1);
+        expect(
+          DateTime.parse(pending.payload['dueAt'].toString()).toUtc(),
+          deadline(18 + device),
+        );
+      }
+      await checkRemote(17, 1);
+
+      final first = aReconnectsFirst ? 0 : 1;
+      final last = 1 - first;
+      expect((await runs[first]!.synchronize()).push.conflicts, 0);
+      await checkRemote(18 + first, 2);
+      expect((await runs[last]!.synchronize()).push.conflicts, 1);
+
+      Future<PendingMutation> conflictAfterReopen() async =>
+          (await active[last]!.queue.all()).singleWhere(
+            (mutation) =>
+                mutation.entityId == id &&
+                mutation.status == SyncMutationStatus.conflict,
+          );
+      final conflict = await conflictAfterReopen();
+      await reopen(last);
+      final reloaded = await conflictAfterReopen();
+      expect(reloaded.clientMutationId, conflict.clientMutationId);
+      expect(reloaded.baseVersion, 1);
+      expect(reloaded.serverVersion, 2);
+      expect(
+        DateTime.parse(reloaded.payload['dueAt'].toString()).toUtc(),
+        deadline(18 + last),
+      );
+      await active[last]!
+          .store
+          .resolveConflictServerWins(reloaded.clientMutationId);
+      await reopen(last);
+      await runs[last]!.synchronize();
+      await checkLocal(first, 18 + first, 2);
+      await checkLocal(last, 18 + first, 2);
+      await active[first]!.gateway.applyMutation(reloaded);
+      await checkRemote(18 + first, 2);
+    } finally {
+      for (final coordinator in runs.values) {
+        coordinator.dispose();
+      }
+      for (final harness in active.values) {
+        await harness.database.close();
+      }
+    }
+  }
 }
 
 class _AssignmentHarness {

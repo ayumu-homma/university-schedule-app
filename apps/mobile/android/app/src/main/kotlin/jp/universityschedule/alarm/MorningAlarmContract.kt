@@ -1,13 +1,41 @@
 package jp.universityschedule.alarm
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import java.security.MessageDigest
 import jp.universityschedule.app.BuildConfig
+import jp.universityschedule.app.MainActivity
+import jp.universityschedule.scope.NativeScopeFence
 
 internal const val MORNING_ALARM_CHANNEL = "jp.universityschedule.app/morning_alarm"
 internal const val MORNING_ALARM_CONTRACT_VERSION = 1
 internal const val MORNING_ALARM_TIME_ZONE = "Asia/Tokyo"
 internal fun morningAlarmTodayUri(): String =
     "${BuildConfig.DEEP_LINK_SCHEME}://today?source=morning-alarm"
+
+internal fun morningAlarmTodayIntent(context: Context, captured: Intent): Intent? {
+    if (!NativeScopeFence.matchesIntent(context, captured)) return null
+    // PendingIntents use a scoped URI for identity. Flutter receives the
+    // canonical route, and MainActivity rechecks the original scope extras.
+    return Intent(
+        Intent.ACTION_VIEW,
+        Uri.parse(morningAlarmTodayUri()),
+        context,
+        MainActivity::class.java,
+    ).apply {
+        // The alarm activity has a separate task affinity from MainActivity.
+        addFlags(
+            Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                Intent.FLAG_ACTIVITY_SINGLE_TOP,
+        )
+        putExtra(EXTRA_SCOPE_REGION_ID, captured.getStringExtra(EXTRA_SCOPE_REGION_ID))
+        putExtra(EXTRA_SCOPE_OWNER_HASH, captured.getStringExtra(EXTRA_SCOPE_OWNER_HASH))
+        putExtra(EXTRA_SCOPE_GENERATION, captured.getLongExtra(EXTRA_SCOPE_GENERATION, Long.MIN_VALUE))
+        putExtra(EXTRA_SCOPE_ACTIVATION_TOKEN, captured.getStringExtra(EXTRA_SCOPE_ACTIVATION_TOKEN))
+    }
+}
 
 internal const val ACTION_ALARM_FIRE =
     "jp.universityschedule.app.action.MORNING_ALARM_FIRE"

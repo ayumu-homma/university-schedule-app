@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_domain/shared_domain.dart';
 import 'package:university_schedule_mobile/core/sync/sync_queue.dart';
 import 'package:university_schedule_mobile/features/timetable/data/local_schedule_repository.dart';
+import 'package:university_schedule_mobile/features/today/domain/today_briefing.dart';
 import 'package:university_schedule_mobile/local_db/app_database.dart' as local;
 
 void main() {
@@ -34,7 +35,7 @@ void main() {
       academicYear: 2026,
     );
 
-    expect(snapshot.periodSettings, hasLength(25));
+    expect(snapshot.periodSettings, hasLength(30));
     expect(snapshot.courses, hasLength(2));
     expect(
       snapshot.courses.any(
@@ -45,6 +46,37 @@ void main() {
       ),
       isTrue,
     );
+  });
+
+  test('a manually added Saturday demo course appears in Today', () async {
+    final now = JapanTime.at(year: 2026, month: 11, day: 28, hour: 10);
+    final courseId = await repository.createUserCourse(
+      ownerUserId: demoUserId,
+      termId: demoTermId,
+      input: const UserCourseInput(
+        title: '土曜サンプル実習',
+        dayOfWeek: DateTime.saturday,
+        periodNo: 5,
+        room: 'A101',
+      ),
+    );
+    final snapshot = await repository.loadSnapshot(
+      now: now,
+      ownerUserId: demoUserId,
+      universityId: demoUniversityId,
+      termId: demoTermId,
+      academicYear: 2026,
+    );
+    final today = TodayBriefingService().build(
+      now: now,
+      courses: snapshot.courses,
+      periodSettings: snapshot.periodSettings,
+    );
+
+    expect(today.nextCourse?.courseId, courseId);
+    expect(today.nextCourse?.location, 'A101');
+    final start = JapanTime.civil(today.nextCourse!.startAt);
+    expect((start.hour, start.minute), (16, 20));
   });
 
   test('saved widget privacy survives reload and malformed data fails closed',

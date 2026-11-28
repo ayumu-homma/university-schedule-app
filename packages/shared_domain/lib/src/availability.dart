@@ -26,6 +26,25 @@ class FreeTimeSearchService {
     required DateTime rangeEnd,
     required Iterable<VisibleEventProjection> visibleEvents,
     Duration minimumDuration = const Duration(minutes: 30),
+  }) =>
+      findFreeWindows(
+        rangeStart: rangeStart,
+        rangeEnd: rangeEnd,
+        busyWindows: visibleEvents
+            .where((event) => event.blocksAvailability)
+            .where((event) => event.endAt.isAfter(event.startAt))
+            .map((event) => TimeWindow(
+                  startAt: event.startAt,
+                  endAt: event.endAt,
+                )),
+        minimumDuration: minimumDuration,
+      );
+
+  List<TimeWindow> findFreeWindows({
+    required DateTime rangeStart,
+    required DateTime rangeEnd,
+    required Iterable<TimeWindow> busyWindows,
+    required Duration minimumDuration,
   }) {
     if (!rangeEnd.isAfter(rangeStart)) {
       throw ArgumentError.value(
@@ -42,17 +61,17 @@ class FreeTimeSearchService {
       );
     }
 
-    final busy = visibleEvents
-        .where((event) => event.blocksAvailability)
+    final busy = busyWindows
         // Assignment deadlines are intentionally represented as zero-duration
         // points by the projection contract. They are not busy intervals.
-        .where((event) => event.endAt.isAfter(event.startAt))
-        .where((event) =>
-            event.startAt.isBefore(rangeEnd) && event.endAt.isAfter(rangeStart))
-        .map((event) {
+        .where((window) => window.endAt.isAfter(window.startAt))
+        .where((window) =>
+            window.startAt.isBefore(rangeEnd) &&
+            window.endAt.isAfter(rangeStart))
+        .map((window) {
       final start =
-          event.startAt.isBefore(rangeStart) ? rangeStart : event.startAt;
-      final end = event.endAt.isAfter(rangeEnd) ? rangeEnd : event.endAt;
+          window.startAt.isBefore(rangeStart) ? rangeStart : window.startAt;
+      final end = window.endAt.isAfter(rangeEnd) ? rangeEnd : window.endAt;
       return TimeWindow(startAt: start, endAt: end);
     }).toList()
       ..sort((a, b) => a.startAt.compareTo(b.startAt));

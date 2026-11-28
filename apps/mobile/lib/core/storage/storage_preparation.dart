@@ -85,6 +85,7 @@ class StoragePreparation {
   static const _legacyName = 'university_schedule.sqlite';
   static const _marker = 'local_storage_region_v1';
   static const _suffixes = {'db': '', 'wal': '-wal', 'journal': '-journal'};
+  static const _sqliteReadonlyRollback = 776; // SQLITE_READONLY_ROLLBACK.
 
   Future<PreparedStorage> prepare(Directory root, StorageRegion region) async {
     await const SqliteIdentityHandshake().verify();
@@ -145,6 +146,7 @@ class StoragePreparation {
         region,
         manifest['sourceReceiptSha256'] as String?,
         canonical: true,
+        recoverCommittedRollback: true,
       );
       return PreparedStorage(target.path,
           importedLegacy: manifest['importedLegacy'] == true);
@@ -469,32 +471,37 @@ class StoragePreparation {
     StorageRegion region,
     String? receipt, {
     required bool canonical,
+    bool recoverCommittedRollback = false,
   }) async {
     try {
       if (canonical) {
         await const SqliteIdentityHandshake().checkHealth(region.id);
       }
-      final db = sql.sqlite3.open(file.path, mode: sql.OpenMode.readOnly);
       try {
-        if (canonical) {
-          db.execute('PRAGMA busy_timeout = $sqliteBusyTimeoutMilliseconds');
+        _verifyTargetWithMode(
+          file,
+          region,
+          receipt,
+          canonical: canonical,
+          mode: sql.OpenMode.readOnly,
+        );
+      } on sql.SqliteException catch (error) {
+        if (!canonical ||
+            !recoverCommittedRollback ||
+            error.extendedResultCode != _sqliteReadonlyRollback) {
+          rethrow;
         }
-        _checkIntegrity(db);
-        final rows = db.select('SELECT * FROM $_marker');
-        _require(
-            rows.length == 1 &&
-                rows.single['singleton'] == 1 &&
-                rows.single['region_id'] == region.id &&
-                rows.single['receipt_sha256'] == receipt,
-            'storage_marker_mismatch');
-        _require(
-            {
-              _legacySourceSchemaVersion,
-              _currentStorageSchemaVersion,
-            }.contains(db.select('PRAGMA user_version').single.values.single),
-            'storage_schema_version_unsupported');
-      } finally {
-        db.close();
+        // An interrupted transaction needs SQLite's own rollback before a
+        // read-only connection can inspect it. The committed manifest and the
+        // preparation lock already identify this existing canonical file.
+        await const SqliteIdentityHandshake().checkHealth(region.id);
+        _verifyTargetWithMode(
+          file,
+          region,
+          receipt,
+          canonical: true,
+          mode: sql.OpenMode.readWrite,
+        );
       }
     } catch (error, stack) {
       if (!canonical || !_isCanonicalCorruption(error)) {
@@ -517,6 +524,37 @@ class StoragePreparation {
         original: error,
         originalStack: stack,
       );
+    }
+  }
+
+  void _verifyTargetWithMode(
+    File file,
+    StorageRegion region,
+    String? receipt, {
+    required bool canonical,
+    required sql.OpenMode mode,
+  }) {
+    final db = sql.sqlite3.open(file.path, mode: mode);
+    try {
+      if (canonical) {
+        db.execute('PRAGMA busy_timeout = $sqliteBusyTimeoutMilliseconds');
+      }
+      _checkIntegrity(db);
+      final rows = db.select('SELECT * FROM $_marker');
+      _require(
+          rows.length == 1 &&
+              rows.single['singleton'] == 1 &&
+              rows.single['region_id'] == region.id &&
+              rows.single['receipt_sha256'] == receipt,
+          'storage_marker_mismatch');
+      _require(
+          {
+            _legacySourceSchemaVersion,
+            _currentStorageSchemaVersion,
+          }.contains(db.select('PRAGMA user_version').single.values.single),
+          'storage_schema_version_unsupported');
+    } finally {
+      db.close();
     }
   }
 

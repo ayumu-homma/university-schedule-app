@@ -10,6 +10,7 @@ export 'src/email_import.dart';
 export 'src/enums.dart';
 export 'src/japan_time.dart';
 export 'src/models.dart';
+export 'src/personal_study_plan.dart';
 export 'src/recurrence.dart';
 export 'src/visibility.dart';
 export 'src/widget_snapshot.dart';

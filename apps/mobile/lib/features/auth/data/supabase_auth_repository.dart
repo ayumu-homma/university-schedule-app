@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/config/app_config.dart';
@@ -44,10 +46,27 @@ class SupabaseAuthRepository implements AuthRepository {
 
   @override
   Stream<AppAuthState> watchAuthState() {
-    return _client.auth.onAuthStateChange.map(
-      (state) => AppAuthState(
-        event: _eventFromSupabase(state.event),
-        session: _sessionFromSupabase(state.session),
+    return _client.auth.onAuthStateChange.transform(
+      StreamTransformer<AuthState, AppAuthState>.fromHandlers(
+        handleData: (state, sink) {
+          sink.add(AppAuthState(
+            event: _eventFromSupabase(state.event),
+            session: _sessionFromSupabase(state.session),
+            needsTokenRefresh: state.session?.isExpired ?? false,
+          ));
+        },
+        handleError: (error, stack, sink) {
+          final session = _client.auth.currentSession;
+          if (error is AuthRetryableFetchException && session != null) {
+            sink.add(AppAuthState(
+              event: AuthEvent.initialSession,
+              session: _sessionFromSupabase(session),
+              needsTokenRefresh: session.isExpired,
+            ));
+          } else {
+            sink.addError(error, stack);
+          }
+        },
       ),
     );
   }

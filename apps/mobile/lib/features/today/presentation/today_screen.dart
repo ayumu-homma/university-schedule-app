@@ -11,6 +11,7 @@ import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/mvp_scaffold.dart';
 import '../../../shared/widgets/responsive_content.dart';
 import '../../assignment/presentation/assignment_undo_feedback.dart';
+import '../../assignment/presentation/personal_study_plan_sheet.dart';
 import '../../timetable/application/demo_app_controller.dart';
 import '../../timetable/data/local_schedule_repository.dart';
 import '../application/today_group_events_provider.dart';
@@ -387,7 +388,7 @@ class _CourseTimeColumn extends StatelessWidget {
   }
 }
 
-class _AssignmentCard extends StatelessWidget {
+class _AssignmentCard extends ConsumerWidget {
   const _AssignmentCard({
     required this.item,
     required this.isOverdue,
@@ -401,7 +402,7 @@ class _AssignmentCard extends StatelessWidget {
   final VoidCallback onSubmit;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final assignment = item.assignment;
     return Card(
       child: Padding(
@@ -427,6 +428,14 @@ class _AssignmentCard extends StatelessWidget {
                   onPressed: () => context.go('/assignment/${assignment.id}'),
                   child: const Text('詳細'),
                 ),
+                if (!isOverdue)
+                  TextButton(
+                    onPressed: isSubmitting
+                        ? null
+                        : () =>
+                            showPersonalStudyPlan(context, ref, assignment.id),
+                    child: const Text('空きコマ計画'),
+                  ),
                 OutlinedButton.icon(
                   key: Key('today-submit-${assignment.id}'),
                   onPressed: isSubmitting ? null : onSubmit,

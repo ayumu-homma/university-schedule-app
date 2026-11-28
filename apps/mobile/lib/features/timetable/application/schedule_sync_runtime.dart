@@ -127,6 +127,13 @@ class ScheduleSyncRuntimeController
     }
 
     final client = ref.watch(supabaseClientProvider);
+    if (ref.watch(authNeedsTokenRefreshProvider)) {
+      _teardown();
+      return ScheduleSyncStatus(
+        phase: ScheduleSyncPhase.waitingToRetry,
+        ownerUserId: session.userId,
+      );
+    }
     if (client == null) {
       _teardown();
       return ScheduleSyncStatus(
@@ -170,7 +177,23 @@ class ScheduleSyncRuntimeController
     );
   }
 
-  Future<SyncCoordinatorRunResult?> trigger(SyncTrigger trigger) {
+  Future<SyncCoordinatorRunResult?> trigger(SyncTrigger trigger) async {
+    if (trigger == SyncTrigger.manual &&
+        ref.read(authNeedsTokenRefreshProvider)) {
+      final client = ref.read(supabaseClientProvider);
+      final owner = ref.read(currentAuthSessionProvider)?.userId;
+      if (owner == null || client?.auth.currentSession?.user.id != owner) {
+        return null;
+      }
+      try {
+        await client!.auth.refreshSession();
+      } on AuthException {
+        // The auth stream reports retryable failures or a definitive sign-out.
+      }
+      // A successful refresh rebuilds the runtime and schedules its normal
+      // startup synchronization for the current owner.
+      return null;
+    }
     return _run(trigger, generation: _generation);
   }
 

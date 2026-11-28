@@ -27,7 +27,7 @@ class DemoData {
 
   static final periodSettings = [
     for (var weekday = DateTime.monday;
-        weekday <= DateTime.friday;
+        weekday <= DateTime.saturday;
         weekday++) ...[
       PeriodSetting(
         id: 'period-$weekday-1',

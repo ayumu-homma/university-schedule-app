@@ -10,6 +10,14 @@ import '../data/supabase_onboarding_repository.dart';
 import '../domain/onboarding_models.dart';
 import '../domain/onboarding_repository.dart';
 
+final _onboardingLocalStoreProvider =
+    Provider<DriftOnboardingLocalStore>((ref) {
+  return DriftOnboardingLocalStore(
+    ref.watch(appDatabaseProvider),
+    clock: ref.watch(appClockProvider).now,
+  );
+});
+
 final onboardingRepositoryProvider = Provider<OnboardingRepository>((ref) {
   final client = ref.watch(supabaseClientProvider);
   if (client == null) {
@@ -17,10 +25,7 @@ final onboardingRepositoryProvider = Provider<OnboardingRepository>((ref) {
   }
   return SupabaseOnboardingRepository(
     client,
-    localStore: DriftOnboardingLocalStore(
-      ref.watch(appDatabaseProvider),
-      clock: ref.watch(appClockProvider).now,
-    ),
+    localStore: ref.watch(_onboardingLocalStoreProvider),
   );
 });
 
@@ -42,6 +47,11 @@ class OnboardingController extends AsyncNotifier<OnboardingProfile?> {
   Future<OnboardingProfile?> build() async {
     final session = ref.watch(currentAuthSessionProvider);
     if (session == null) return null;
+    if (ref.watch(authNeedsTokenRefreshProvider)) {
+      return ref.watch(_onboardingLocalStoreProvider).loadCachedProfile(
+            session.userId,
+          );
+    }
     return ref.watch(onboardingRepositoryProvider).loadProfile(session.userId);
   }
 

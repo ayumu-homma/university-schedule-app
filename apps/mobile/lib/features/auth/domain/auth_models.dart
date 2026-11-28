@@ -30,10 +30,17 @@ class AppAuthSession {
 }
 
 class AppAuthState {
-  const AppAuthState({required this.event, required this.session});
+  const AppAuthState({
+    required this.event,
+    required this.session,
+    this.needsTokenRefresh = false,
+  });
 
   final AuthEvent event;
   final AppAuthSession? session;
+
+  /// The current device session can identify its local data while auth retries.
+  final bool needsTokenRefresh;
 
   bool get isSignedIn => session != null;
 }

@@ -362,6 +362,7 @@ final syncCoordinatorProvider = Provider.autoDispose<SyncCoordinator>((ref) {
       final session = ref.read(currentAuthSessionProvider);
       final profile = ref.read(onboardingControllerProvider).valueOrNull;
       return contextIsCurrent() &&
+          !ref.read(authNeedsTokenRefreshProvider) &&
           session?.userId == ownerUserId &&
           profile?.userId == ownerUserId;
     },

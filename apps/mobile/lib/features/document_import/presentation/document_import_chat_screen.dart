@@ -357,6 +357,7 @@ class _ResultHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final batch = state.batch!;
     final remaining = batch.candidates
         .where((candidate) =>
@@ -379,7 +380,7 @@ class _ResultHeader extends StatelessWidget {
           Semantics(
             liveRegion: true,
             child: Card(
-              color: Theme.of(context).colorScheme.primaryContainer,
+              color: theme.colorScheme.primaryContainer,
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
@@ -388,17 +389,27 @@ class _ResultHeader extends StatelessWidget {
                     Text(
                       '${state.confirmedCount}件を登録しました'
                       '${state.failedCount == 0 ? '' : '／${state.failedCount}件失敗'}',
-                      style: Theme.of(context).textTheme.titleMedium,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: theme.colorScheme.onPrimaryContainer,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
                       children: [
                         TextButton(
+                          style: TextButton.styleFrom(
+                            foregroundColor:
+                                theme.colorScheme.onPrimaryContainer,
+                          ),
                           onPressed: () => context.go('/assignments'),
                           child: const Text('課題一覧を見る'),
                         ),
                         TextButton(
+                          style: TextButton.styleFrom(
+                            foregroundColor:
+                                theme.colorScheme.onPrimaryContainer,
+                          ),
                           onPressed: () => context.go('/exams'),
                           child: const Text('試験一覧を見る'),
                         ),

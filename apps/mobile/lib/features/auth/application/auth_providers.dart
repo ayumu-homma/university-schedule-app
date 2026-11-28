@@ -43,3 +43,7 @@ final authStateProvider = StreamProvider<AppAuthState>((ref) {
 final currentAuthSessionProvider = Provider<AppAuthSession?>((ref) {
   return ref.watch(authStateProvider).valueOrNull?.session;
 });
+
+final authNeedsTokenRefreshProvider = Provider<bool>((ref) {
+  return ref.watch(authStateProvider).valueOrNull?.needsTokenRefresh ?? false;
+});

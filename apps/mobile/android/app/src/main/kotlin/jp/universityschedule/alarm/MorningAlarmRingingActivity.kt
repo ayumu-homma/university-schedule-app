@@ -3,7 +3,6 @@ package jp.universityschedule.alarm
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Typeface
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
@@ -12,7 +11,6 @@ import android.view.WindowManager
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
-import jp.universityschedule.app.MainActivity
 import jp.universityschedule.app.R
 import jp.universityschedule.scope.NativeScopeFence
 
@@ -134,21 +132,6 @@ class MorningAlarmRingingActivity : Activity() {
     }
 
     private fun openToday() {
-        val scope = NativeScopeFence.current(this)
-        if (!scope.active) return
-        startActivity(
-            Intent(
-                Intent.ACTION_VIEW,
-                Uri.parse("${morningAlarmTodayUri()}&scope=${scope.activationToken}"),
-                this,
-                MainActivity::class.java,
-            ).apply {
-                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                putExtra(EXTRA_SCOPE_REGION_ID, scope.regionId)
-                putExtra(EXTRA_SCOPE_OWNER_HASH, scope.ownerHash)
-                putExtra(EXTRA_SCOPE_GENERATION, scope.generation)
-                putExtra(EXTRA_SCOPE_ACTIVATION_TOKEN, scope.activationToken)
-            },
-        )
+        morningAlarmTodayIntent(this, capturedScopeIntent)?.let(::startActivity)
     }
 }

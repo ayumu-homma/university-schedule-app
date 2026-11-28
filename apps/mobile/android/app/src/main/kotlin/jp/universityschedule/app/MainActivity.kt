@@ -29,33 +29,49 @@ import jp.universityschedule.widget.WIDGET_REGION_ID_KEY
 import jp.universityschedule.widget.WIDGET_SNAPSHOT_KEY
 import jp.universityschedule.widget.WeeklyTimetableWidget
 
+internal fun validatedNativeLaunch(context: Context, intent: Intent): Intent? {
+    if (!intent.hasExtra("scope_generation")) return intent
+    if (!NativeScopeFence.matchesIntent(context, intent)) return null
+    if (intent.hasExtra("ordinary_identity")) {
+        return intent.takeIf { LocalNotificationCoordinator.validateTap(context, it) }
+    }
+    // The widget uses a fragment to distinguish PendingIntents for different
+    // activations. The scope has been checked above and is not a Flutter route
+    // parameter. Leave other fragments to the regular link validation.
+    val uri = intent.data ?: return intent
+    val token = intent.getStringExtra("scope_activation_token")
+    if (uri.scheme == BuildConfig.DEEP_LINK_SCHEME &&
+        (uri.host == "course" || uri.host == "timetable") &&
+        uri.fragment == "scope=$token"
+    ) {
+        return Intent(intent).setData(uri.buildUpon().fragment(null).build())
+    }
+    return intent
+}
+
 class MainActivity : FlutterActivity() {
     private var morningAlarmPlatformChannel: MorningAlarmPlatformChannel? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        val staleScopedLaunch = intent?.hasExtra("scope_generation") == true &&
-            (!NativeScopeFence.matchesIntent(this, intent) ||
-                (intent?.hasExtra("ordinary_identity") == true &&
-                    !LocalNotificationCoordinator.validateTap(this, intent)))
+        val original = intent
+        val launch = original?.let { validatedNativeLaunch(this, it) }
+        val staleScopedLaunch = original != null && launch == null
         if (staleScopedLaunch) {
             // FlutterActivity must receive exactly one super.onCreate call, but
             // the stale URI/extras must not reach app_links or Flutter.
             setIntent(Intent(this, MainActivity::class.java).apply {
                 action = Intent.ACTION_MAIN
             })
+        } else if (launch != null && launch !== original) {
+            setIntent(launch)
         }
         super.onCreate(savedInstanceState)
         if (staleScopedLaunch) finish()
     }
 
     override fun onNewIntent(intent: Intent) {
-        if (intent.hasExtra("scope_generation") &&
-            (!NativeScopeFence.matchesIntent(this, intent) ||
-                (intent.hasExtra("ordinary_identity") &&
-                    !LocalNotificationCoordinator.validateTap(this, intent)))) {
-            return
-        }
-        super.onNewIntent(intent)
+        val launch = validatedNativeLaunch(this, intent) ?: return
+        super.onNewIntent(launch)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
