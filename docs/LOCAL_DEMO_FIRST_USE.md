@@ -175,6 +175,18 @@ Flutterで360・412 dp幅の縦画面を含む文字2倍にし、2つの語が�
 <img src="assets/local-acceptance/r2-counts-360-200-after.png" width="380" alt="エミュレーター、修正版の幅360 dp・文字200％。課題12件とテスト1件、期限概要の12件と0件がそれぞれ同じ行">
 <img src="assets/local-acceptance/r2-counts-360-200-heading.png" width="380" alt="修正版で下にスクロールした期限切れの課題見出し。括弧内の12件が同じ行">
 
+### 実物Pixel 6で件数を確認する
+
+Android 16の実物Pixel 6に固定 `76beff1be707…` を入れ、通常ランチャーから上記の11候補を1回で登録しました。標準文字とOSの最大文字で、課題12件・テスト1件、未提出12件・期限切れ12件・今日0件を確認しました。見出しの「（12件）」も一続きに読めます。課題→テスト→課題を各1タップで切り替え、選択表示と一覧が一致しました。
+
+最大文字は「表示サイズとテキスト」でフォントを元の位置から5段階上げ、拡大ボタンが無効になるところまで設定しました。倍率の数値は端末APIから取得していません。課題ボタンは488×126 pxから488×247 px、テストは487×126 pxから487×247 pxになりました。試験後に5段階戻し、設定スライダーが元の画像と全画素一致することを確認しました。11月28日19:47 JSTに端末を返却しました。
+
+<img src="assets/local-acceptance/r2-counts-pixel6-standard.png" width="380" alt="実物Pixel 6の標準文字。課題12件、テスト1件、今日0件、期限切れ見出しの12件が読める">
+<img src="assets/local-acceptance/r2-counts-pixel6-maximum-assignments.png" width="380" alt="実物Pixel 6の最大文字。課題を選択し、12件と0件を数字と単位に分けず表示">
+<img src="assets/local-acceptance/r2-counts-pixel6-maximum-exams.png" width="380" alt="実物Pixel 6の最大文字。テストを1回押した後に、選択状態と架空の中間テスト1件を表示">
+
+この固定版の実物端末での自然な朝通知は0/3です。
+
 ## ローカルテスト
 
 ```powershell
