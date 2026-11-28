@@ -902,6 +902,7 @@ class DriftDocumentImportRepository
                 description: Value(candidate.notes),
                 submissionUrl: Value(candidate.submissionUrl),
                 dueAt: dueAt,
+                dueDateOnly: Value(candidate.allDay),
                 visibilityLevel: const Value('PRIVATE'),
                 updatedAt: Value(now),
               ),

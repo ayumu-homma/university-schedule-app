@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_domain/shared_domain.dart';
 
+import '../../assignment/presentation/assignment_deadline_label.dart';
+
 import '../../../core/error/app_error.dart';
 import '../../../shared/widgets/mvp_scaffold.dart';
 import '../../../shared/widgets/privacy_badge.dart';
@@ -113,7 +115,11 @@ class _CourseDetailContent extends ConsumerWidget {
                   ListTile(
                     leading: const Icon(Icons.assignment_outlined),
                     title: Text(assignment.title),
-                    subtitle: Text(_dueDateLabel(assignment.dueAt)),
+                    subtitle: Text(
+                      assignment.dueDateOnly
+                          ? assignmentDateOnlyLabel(assignment.dueAt)
+                          : _dueDateLabel(assignment.dueAt),
+                    ),
                     onTap: () => context.go('/assignment/${assignment.id}'),
                   ),
                 const Divider(),

@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
 import '../domain/document_import_models.dart';
+import 'local_demo_pdf.dart';
 
 const documentStorageBucket = 'schedule-documents';
 final _canonicalUuidPattern = RegExp(
@@ -455,10 +456,14 @@ class SupabaseDocumentImportGateway implements DocumentImportGateway {
 
 class LocalTextDocumentImportGateway extends _OfflineDocumentImportGateway {
   LocalTextDocumentImportGateway({required super.ownerUserId})
-      : super(extractor: const LocalTextAssignmentExtractor());
+      : super(extractor: const _LocalDemoDocumentExtractor());
 
   @override
   String _inputText(DocumentSelectedFile file) {
+    if (file.mediaType == DocumentMediaType.pdf &&
+        file.contentHash == LocalDemoPdf.contentHash) {
+      return LocalDemoPdf.pageText;
+    }
     if (file.mediaType != DocumentMediaType.plainText) {
       throw const DocumentImportFailure(
           DocumentImportErrorCategory.unsupportedType);
@@ -469,6 +474,18 @@ class LocalTextDocumentImportGateway extends _OfflineDocumentImportGateway {
       throw const DocumentImportFailure(
           DocumentImportErrorCategory.corruptDocument);
     }
+  }
+}
+
+class _LocalDemoDocumentExtractor implements DocumentScheduleExtractor {
+  const _LocalDemoDocumentExtractor();
+
+  @override
+  Future<ScheduleCandidateBatch> extract(SanitizedDocumentInput input) async {
+    if (input.mediaType == DocumentMediaType.pdf) {
+      return LocalDemoPdf.extract(input);
+    }
+    return const LocalTextAssignmentExtractor().extract(input);
   }
 }
 

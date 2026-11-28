@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_domain/shared_domain.dart';
 
+import 'assignment_deadline_label.dart';
+
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/links/external_uri_launcher.dart';
 import '../../../core/time/app_clock.dart';
@@ -153,7 +155,9 @@ class _AssignmentDetailContentState
             _DetailRow(
               icon: Icons.schedule_outlined,
               label: '締切',
-              value: _formatDateTime(assignment.dueAt),
+              value: assignment.dueDateOnly
+                  ? assignmentDateOnlyLabel(assignment.dueAt)
+                  : _formatDateTime(assignment.dueAt),
             ),
             _DetailRow(
               icon: Icons.school_outlined,

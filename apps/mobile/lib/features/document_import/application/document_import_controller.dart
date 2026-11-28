@@ -1,7 +1,6 @@
-import 'dart:convert';
-import 'dart:typed_data';
-
-import 'package:drift/drift.dart' hide Uint8List;
+import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show FlutterError;
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_domain/shared_domain.dart';
 
@@ -13,6 +12,7 @@ import '../../timetable/data/local_schedule_repository.dart';
 import '../data/document_file_picker.dart';
 import '../data/document_import_gateway.dart';
 import '../data/drift_document_import_repository.dart';
+import '../data/local_demo_pdf.dart';
 import '../domain/document_import_models.dart';
 
 enum DocumentImportUiPhase {
@@ -87,7 +87,7 @@ final documentImportAvailableProvider = Provider<bool>((ref) {
 
 final documentFilePickerProvider = Provider<DocumentFilePicker>((ref) {
   return PlatformDocumentFilePicker(
-    textOnly: ref.watch(appConfigProvider).demoMode,
+    localDemo: ref.watch(appConfigProvider).demoMode,
   );
 });
 
@@ -163,6 +163,11 @@ class DocumentImportController extends AsyncNotifier<DocumentImportViewState> {
     _activeCancellation?.cancel();
     _activeCancellation = null;
     _operationGeneration++;
+    ref.onDispose(() {
+      _operationGeneration++;
+      _activeCancellation?.cancel();
+      _activeCancellation = null;
+    });
     final ownerUserId = ref.watch(documentImportOwnerIdProvider);
     if (ownerUserId == null) return const DocumentImportViewState.idle();
     final batch = await ref
@@ -175,46 +180,51 @@ class DocumentImportController extends AsyncNotifier<DocumentImportViewState> {
     );
   }
 
-  Future<void> pickAndAnalyze() async {
+  Future<void> pickAndAnalyze() => _selectAndAnalyze(
+        () => ref.read(documentFilePickerProvider).pick(),
+      );
+
+  Future<void> analyzeSamplePdf() async {
+    if (!ref.read(appConfigProvider).demoMode) return;
+    await _selectAndAnalyze(() async {
+      try {
+        final data = await rootBundle.load(LocalDemoPdf.assetPath);
+        final bytes =
+            data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+        return DocumentSelectedFile.validate(
+          extension: 'pdf',
+          declaredSize: bytes.length,
+          bytes: bytes,
+        );
+      } on FlutterError {
+        throw const DocumentImportFailure(
+            DocumentImportErrorCategory.corruptDocument);
+      }
+    });
+  }
+
+  Future<void> _selectAndAnalyze(
+    Future<DocumentSelectedFile?> Function() select,
+  ) async {
     if (!_available || _current.isBusy) return;
+    final generation = _operationGeneration;
     final previous = _current;
     state = AsyncData(previous.copyWith(
       phase: DocumentImportUiPhase.picking,
       clearError: true,
     ));
     try {
-      final selected = await ref.read(documentFilePickerProvider).pick();
-      if (selected == null) {
-        state = AsyncData(previous);
-        return;
-      }
+      final selected = await select();
+      if (generation != _operationGeneration) return;
       state = AsyncData(previous);
-      await analyzeFile(selected);
+      if (selected != null) await analyzeFile(selected);
     } on DocumentImportFailure catch (error) {
-      _setFailure(error.category);
+      if (generation == _operationGeneration) _setFailure(error.category);
     } on Object {
-      _setFailure(DocumentImportErrorCategory.internalError);
+      if (generation == _operationGeneration) {
+        _setFailure(DocumentImportErrorCategory.internalError);
+      }
     }
-  }
-
-  Future<void> analyzeSyntheticDemo() async {
-    final config = ref.read(appConfigProvider);
-    if (!config.demoMode || _current.isBusy) return;
-    final bytes = Uint8List.fromList(
-      utf8.encode(
-        '課題名：架空ゼミの観察レポート\n'
-        '提出期限：2026/12/14 17:00\n\n'
-        '課題名：架空ゼミの発表メモ\n'
-        '提出期限：未定\n',
-      ),
-    );
-    await analyzeFile(
-      DocumentSelectedFile.validate(
-        extension: 'txt',
-        declaredSize: bytes.length,
-        bytes: bytes,
-      ),
-    );
   }
 
   Future<void> analyzeFile(DocumentSelectedFile file) async {
@@ -288,7 +298,7 @@ class DocumentImportController extends AsyncNotifier<DocumentImportViewState> {
     final review = _candidate(candidateLocalId);
     if (review == null ||
         _current.isBusy ||
-        (selected && review.needsLocalTextDeadline)) {
+        (selected && review.needsLocalDeadline)) {
       return;
     }
     await _update(
@@ -308,7 +318,7 @@ class DocumentImportController extends AsyncNotifier<DocumentImportViewState> {
       for (final review in batch.candidates.where(
         (candidate) =>
             candidate.reviewState == DocumentCandidateReviewState.needsReview &&
-            (!selected || !candidate.needsLocalTextDeadline),
+            (!selected || !candidate.needsLocalDeadline),
       )) {
         await _writeReview(
           review,

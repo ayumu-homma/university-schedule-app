@@ -51,7 +51,7 @@ void main() {
         findsOneWidget,
       );
       final supportedTypes = find.text(
-        'UTF-8のTXT。「課題名」と「提出期限」を行ごとに記載してください。',
+        '見本PDFで模擬抽出を試せます。手元の課題はUTF-8のTXTに「課題名」と「提出期限」を記載してください。',
       );
       final supportedTypesContext = tester.element(supportedTypes);
       expect(
@@ -81,7 +81,7 @@ void main() {
       );
       await tester.dragFrom(const Offset(200, 600), const Offset(0, -320));
       await tester.pumpAndSettle();
-      final userMessage = find.text('このTXTから課題を探す');
+      final userMessage = find.text('見本PDFの模擬抽出');
       expect(userMessage, findsOneWidget);
       final userMessageContext = tester.element(userMessage);
       expect(

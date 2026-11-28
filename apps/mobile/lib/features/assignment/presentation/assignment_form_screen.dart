@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_domain/shared_domain.dart';
 
+import 'assignment_deadline_label.dart';
+
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/time/app_clock.dart';
@@ -32,6 +34,7 @@ class _AssignmentFormScreenState extends ConsumerState<AssignmentFormScreen> {
   final _memoController = TextEditingController();
 
   DateTime? _dueAt;
+  bool _dueDateOnly = false;
   String? _courseId;
   String? _priority;
   int? _loadedVersion;
@@ -148,7 +151,9 @@ class _AssignmentFormScreenState extends ConsumerState<AssignmentFormScreen> {
                       title: const Text('締切'),
                       subtitle: Text(_dueAt == null
                           ? '日付と時刻を選択してください · 必須'
-                          : '${_formatDateTime(_dueAt!)} · 必須'),
+                          : _dueDateOnly
+                              ? assignmentDateOnlyLabel(_dueAt!)
+                              : '${_formatDateTime(_dueAt!)} · 必須'),
                       onTap: _pickDueAt,
                     ),
                     const SizedBox(height: 12),
@@ -290,6 +295,8 @@ class _AssignmentFormScreenState extends ConsumerState<AssignmentFormScreen> {
     _memoController.text = assignment?.description ?? '';
     _dueAt =
         assignment == null ? _dueAt : widget.proposedDueAt ?? assignment.dueAt;
+    _dueDateOnly =
+        assignment?.dueDateOnly == true && widget.proposedDueAt == null;
     if (assignment != null && _dueAt != assignment.dueAt) {
       _hasUnsavedChanges = true;
     }
@@ -330,6 +337,7 @@ class _AssignmentFormScreenState extends ConsumerState<AssignmentFormScreen> {
     if (time == null || !mounted) return;
     setState(() {
       _hasUnsavedChanges = true;
+      _dueDateOnly = false;
       _dueAt = JapanTime.at(
         year: date.year,
         month: date.month,
@@ -364,6 +372,7 @@ class _AssignmentFormScreenState extends ConsumerState<AssignmentFormScreen> {
     final input = AssignmentInput(
       title: _titleController.text.trim(),
       dueAt: dueAt,
+      dueDateOnly: _dueDateOnly,
       courseId: _courseId,
       // The URL field is intentionally absent from this form. Preserve it
       // during edits so the presentation change cannot erase existing data.

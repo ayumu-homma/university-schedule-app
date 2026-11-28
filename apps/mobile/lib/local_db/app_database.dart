@@ -13,7 +13,7 @@ part 'daos/app_daos.dart';
 
 const scheduleSyncCompletionRemoteApplied = 'remote_applied';
 const scheduleSyncCompletionServerWins = 'server_wins';
-const appDatabaseCurrentSchemaVersion = 20;
+const appDatabaseCurrentSchemaVersion = 21;
 
 @DriftDatabase(
   tables: [
@@ -433,6 +433,9 @@ class AppDatabase extends _$AppDatabase {
               'demo_install_choices',
               demoInstallChoices,
             );
+          }
+          if (from < 21 && to >= 21) {
+            await _migrateAssignmentDeadlinePrecision(m, from);
           }
         },
         beforeOpen: (details) async {
@@ -4492,6 +4495,31 @@ class AppDatabase extends _$AppDatabase {
         WHERE deleted_at IS NULL
       ''');
     }
+  }
+
+  Future<void> _migrateAssignmentDeadlinePrecision(Migrator m, int from) async {
+    if (!await _tableExists('assignments')) return;
+    await _addColumnIfMissing(
+        m, 'assignments', assignments, assignments.dueDateOnly);
+    if (from < 17 ||
+        !await _columnExists('assignments', 'version') ||
+        !await _columnExists('notification_schedule_requests', 'source_type')) {
+      return;
+    }
+
+    // Recover precision only for untouched assignments whose original
+    // confirmation still identifies the same deadline.
+    await customStatement(
+      """UPDATE assignments SET due_date_only = 1
+WHERE version = 1 AND deleted_at IS NULL AND EXISTS (
+  SELECT 1 FROM notification_schedule_requests AS request
+  WHERE request.owner_user_id = assignments.owner_user_id
+    AND request.entity_type = 'assignment'
+    AND request.entity_id = assignments.id
+    AND request.source_type = 'document_confirmation'
+    AND request.all_day = 1 AND request.anchor_at = assignments.due_at
+)""",
+    );
   }
 
   Future<void> _addColumnIfMissing<T extends Table, C>(

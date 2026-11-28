@@ -62,7 +62,7 @@ void main() {
     final dated =
         batch.candidates.singleWhere((row) => row.candidate.dueAt != null);
     final undated =
-        batch.candidates.singleWhere((row) => row.needsLocalTextDeadline);
+        batch.candidates.singleWhere((row) => row.needsLocalDeadline);
     expect(dated.candidate.dueAt, DateTime.utc(2026, 12, 14, 8));
     expect(undated.canConfirm, isFalse);
     expect(dated.canConfirm, isFalse);

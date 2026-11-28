@@ -177,6 +177,7 @@ class Assignment {
     required this.ownerUserId,
     required this.title,
     required this.dueAt,
+    this.dueDateOnly = false,
     this.courseId,
     this.description,
     this.submissionUrl,
@@ -189,6 +190,7 @@ class Assignment {
   final String ownerUserId;
   final String title;
   final DateTime dueAt;
+  final bool dueDateOnly;
   final String? courseId;
   final String? description;
   final String? submissionUrl;

@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_domain/shared_domain.dart';
 
+import 'assignment_deadline_label.dart';
+
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/time/app_clock.dart';
 import '../../../shared/widgets/academic_mode_switch.dart';
@@ -699,7 +701,7 @@ class _AssignmentTile extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(
-              _dueLabel(assignment.dueAt, now, submitted: submitted),
+              _dueLabel(assignment, now, submitted: submitted),
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 8),
@@ -915,9 +917,15 @@ String _statusLabel(AssignmentStatus status) {
   };
 }
 
-String _dueLabel(DateTime dueAt, DateTime current, {bool submitted = false}) {
+String _dueLabel(Assignment assignment, DateTime current,
+    {bool submitted = false}) {
+  final dueAt = assignment.dueAt;
   final civilDue = JapanTime.civil(dueAt);
   final dueCivil = civilDue.pickerDateTime;
+  if (assignment.dueDateOnly) {
+    final date = assignmentDateOnlyLabel(dueAt);
+    return !submitted && dueAt.isBefore(current) ? '期限切れ · $date' : '締切 $date';
+  }
   final civilCurrent = JapanTime.civil(current).pickerDateTime;
   final time = '${civilDue.hour}:${civilDue.minute.toString().padLeft(2, '0')}';
   if (!submitted && dueAt.toUtc().isBefore(current.toUtc())) {

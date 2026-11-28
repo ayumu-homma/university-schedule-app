@@ -133,6 +133,7 @@ class AssignmentInput {
   const AssignmentInput({
     required this.title,
     required this.dueAt,
+    this.dueDateOnly,
     this.courseId,
     this.submissionUrl,
     this.memo,
@@ -142,6 +143,7 @@ class AssignmentInput {
 
   final String title;
   final DateTime dueAt;
+  final bool? dueDateOnly;
   final String? courseId;
   final String? submissionUrl;
   final String? memo;
@@ -1781,6 +1783,7 @@ class DriftScheduleRepository implements ScheduleRepository {
           submissionUrl: Value(normalizedInput.submissionUrl),
           priority: Value(normalizedInput.priority),
           dueAt: normalizedInput.dueAt,
+          dueDateOnly: Value(normalizedInput.dueDateOnly ?? false),
           visibilityLevel: Value(normalizedInput.visibilityLevel.wireName),
           updatedAt: Value(now),
         ),
@@ -1853,6 +1856,11 @@ class DriftScheduleRepository implements ScheduleRepository {
           submissionUrl: Value(normalizedInput.submissionUrl),
           priority: Value(normalizedInput.priority),
           dueAt: Value(normalizedInput.dueAt),
+          dueDateOnly: Value(
+            normalizedInput.dueDateOnly ??
+                (existing.dueDateOnly &&
+                    existing.dueAt.isAtSameMomentAs(normalizedInput.dueAt)),
+          ),
           visibilityLevel: Value(normalizedInput.visibilityLevel.wireName),
           updatedAt: Value(now),
           version: Value(nextVersion),
@@ -2741,6 +2749,7 @@ class DriftScheduleRepository implements ScheduleRepository {
       ownerUserId: row.ownerUserId,
       title: row.title,
       dueAt: row.dueAt.toUtc(),
+      dueDateOnly: row.dueDateOnly,
       courseId: row.courseId,
       description: row.description,
       submissionUrl: row.submissionUrl,
@@ -3153,6 +3162,7 @@ class DriftScheduleRepository implements ScheduleRepository {
     return AssignmentInput(
       title: input.title.trim(),
       dueAt: input.dueAt.toUtc(),
+      dueDateOnly: input.dueDateOnly,
       courseId: input.courseId,
       submissionUrl: _serverNullifiedText(input.submissionUrl),
       memo: _serverNullifiedText(input.memo),

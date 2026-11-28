@@ -1050,6 +1050,7 @@ class DriftScheduleSyncStore {
           ))
         .getSingleOrNull();
     if (existing != null && existing.version > change.serverVersion) return;
+    final dueAt = _requiredDateTime(payload, 'dueAt');
     await db.assignmentDao.upsertAssignment(
       local.AssignmentsCompanion.insert(
         id: change.entityId,
@@ -1059,7 +1060,12 @@ class DriftScheduleSyncStore {
         description: Value(_nullableString(payload['memo'])),
         submissionUrl: Value(_nullableString(payload['submissionUrl'])),
         priority: Value(_nullableString(payload['priority'])),
-        dueAt: _requiredDateTime(payload, 'dueAt'),
+        dueAt: dueAt,
+        dueDateOnly: Value(
+          existing != null &&
+              existing.dueDateOnly &&
+              existing.dueAt.isAtSameMomentAs(dueAt),
+        ),
         visibilityLevel: Value(_requiredString(payload, 'visibilityLevel')),
         updatedAt: Value(_requiredDateTime(payload, 'updatedAt')),
         deletedAt: const Value(null),

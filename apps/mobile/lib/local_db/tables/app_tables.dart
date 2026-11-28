@@ -353,6 +353,8 @@ class Assignments extends Table {
   TextColumn get submissionUrl => text().named('submission_url').nullable()();
   TextColumn get priority => text().nullable()();
   DateTimeColumn get dueAt => dateTime().named('due_at')();
+  BoolColumn get dueDateOnly =>
+      boolean().named('due_date_only').withDefault(const Constant(false))();
   TextColumn get visibilityLevel =>
       text().named('visibility_level').withDefault(const Constant('PRIVATE'))();
   DateTimeColumn get updatedAt =>

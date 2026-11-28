@@ -178,13 +178,16 @@ class DocumentCandidateReview {
   final String? linkedEntityType;
   final String? linkedEntityId;
 
-  bool get needsLocalTextDeadline =>
-      candidate.candidateId.startsWith('txt:') && candidate.dueAt == null;
+  bool get needsLocalDeadline =>
+      candidate.type == DocumentCandidateType.assignment &&
+      candidate.dueAt == null &&
+      (candidate.candidateId.startsWith('txt:') ||
+          candidate.candidateId.startsWith('sample-pdf:'));
 
   bool get canConfirm =>
       reviewState == DocumentCandidateReviewState.needsReview &&
       isSelected &&
-      !needsLocalTextDeadline;
+      !needsLocalDeadline;
 }
 
 class DocumentReviewBatch {

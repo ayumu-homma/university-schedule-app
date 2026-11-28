@@ -792,6 +792,7 @@ class DriftEmailCandidateUpdateRepository
         submissionUrl: Value(submissionUrl),
         priority: Value(priority),
         dueAt: Value(dueAt),
+        dueDateOnly: const Value(false),
         updatedAt: Value(now),
         version: Value(nextVersion),
       ),

@@ -6,6 +6,13 @@ See [TESTING](TESTING.md) for current measured checks and historical evidence, [
 
 See [UX research](UX_RESEARCH_V1_1.md) and [design system](UX_DESIGN_SYSTEM.md) for source-grounded design and editable own wireframes. Official-document research and local synthetic tests are distinct from real-user usability acceptance. Optional spatial work follows after v1.1 acceptance; the 2D journey remains the default.
 
+## Deadline precision in the next local candidate
+
+- Approved document imports persist whether the deadline has a specified time. The same end-of-day timestamp can represent a date-only deadline or a deadline explicitly set at 23:59. The assignment list and detail, the assignment editor, Today, and course details use the saved distinction. Existing date-only imports are recovered from their original document confirmation where the unedited assignment and the confirmation still match.
+- The precedence and migration are exercised by `flutter test test/document_import_date_only_test.dart`. This test saves both forms on the same date, reopens the database through the upgrade, checks the assignment list, and verifies that importing the same file adds zero rows. This change is in the next candidate worktree. The signed baseline and the published branch retain their prior evidence. Cross-device preservation of the new precision field is outside this local candidate's evidence.
+
+- The next local candidate also has a one-page sample PDF with three candidates. Its ordinary add menu shows the original lines, allows correction and registers one assignment and one test, leaving the unknown deadline unselected. A different PDF is rejected by the local demo. [Sample PDF walkthrough](LOCAL_DEMO_SAMPLE_PDF.md).
+
 ## Personal study planning in progress
 
 - The local demo with workload navigation source `a399f1c74a2cc7d3723d34905509775961abcf2a` passed the six comparison tasks on Android API 36. At 200% text size the workload tab kept each word on its own line at 360 dp and 411.4 dp. Both widths kept the normal tap route. See [the first-use guide](LOCAL_DEMO_FIRST_USE.md) for the fixed APK, inputs and screenshots. The physical notice measurements in the [acceptance walkthrough](LOCAL_ACCEPTANCE_WALKTHROUGH.md) apply to the preceding APK.

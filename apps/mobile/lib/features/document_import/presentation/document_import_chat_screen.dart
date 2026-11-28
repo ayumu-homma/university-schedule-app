@@ -10,10 +10,28 @@ import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/responsive_content.dart';
 import '../../timetable/application/demo_app_controller.dart';
 import '../application/document_import_controller.dart';
+import '../data/local_demo_pdf.dart';
 import '../domain/document_import_models.dart';
 
 class DocumentImportChatScreen extends ConsumerWidget {
   const DocumentImportChatScreen({super.key});
+
+  Future<void> _openSamplePdfText(BuildContext context) {
+    return showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('見本PDF p.1 の原文'),
+        scrollable: true,
+        content: const SelectableText(LocalDemoPdf.pageText),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('閉じる'),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -29,6 +47,8 @@ class DocumentImportChatScreen extends ConsumerWidget {
             const <DocumentCourseOption>[];
     final controller = ref.read(documentImportControllerProvider.notifier);
     final value = asyncState.valueOrNull;
+    final isSamplePdf =
+        demoMode && value?.batch?.mediaType == DocumentMediaType.pdf;
     final selectedCount = value?.batch?.candidates
             .where((candidate) => candidate.canConfirm)
             .length ??
@@ -69,7 +89,7 @@ class DocumentImportChatScreen extends ConsumerWidget {
                   assistant: true,
                   child: Text(
                     demoMode
-                        ? '端末内でTXTを読み、課題候補を探します。確認した候補だけを登録します。'
+                        ? '確認した候補だけを登録します。TXTの課題取り込みと、見本PDFの模擬抽出を端末内で試せます。'
                         : 'PDF・画像・テキストから課題と試験の候補を探します。'
                             '予定へ登録するのは、あなたが確認した候補だけです。',
                   ),
@@ -82,7 +102,7 @@ class DocumentImportChatScreen extends ConsumerWidget {
                     busy: state.isBusy,
                     demoMode: demoMode,
                     onPick: controller.pickAndAnalyze,
-                    onDemo: controller.analyzeSyntheticDemo,
+                    onDemo: controller.analyzeSamplePdf,
                   ),
                   if (state.isBusy) ...[
                     const SizedBox(height: 16),
@@ -107,9 +127,21 @@ class DocumentImportChatScreen extends ConsumerWidget {
                     const SizedBox(height: 20),
                     _ChatBubble(
                       assistant: false,
-                      child:
-                          Text(demoMode ? 'このTXTから課題を探す' : 'この資料から課題と試験を探して'),
+                      child: Text(isSamplePdf
+                          ? '見本PDFの模擬抽出'
+                          : demoMode
+                              ? 'このTXTから課題を探す'
+                              : 'この資料から課題と試験を探して'),
                     ),
+                    if (isSamplePdf)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: () => _openSamplePdfText(context),
+                          icon: const Icon(Icons.description_outlined),
+                          label: const Text('見本PDF p.1 の原文を表示'),
+                        ),
+                      ),
                     const SizedBox(height: 12),
                     _ResultHeader(
                       state: state,
@@ -278,7 +310,7 @@ class _UploadActions extends StatelessWidget {
               ),
             ),
             icon: const Icon(Icons.upload_file),
-            label: Text(demoMode ? 'TXTファイルを選ぶ' : 'PDF・画像・テキストを選ぶ'),
+            label: Text(demoMode ? 'TXT・見本PDFを選ぶ' : 'PDF・画像・テキストを選ぶ'),
           ),
           if (demoMode) ...[
             const SizedBox(height: 8),
@@ -286,13 +318,13 @@ class _UploadActions extends StatelessWidget {
               key: const Key('document-import-demo-button'),
               onPressed: busy ? null : onDemo,
               icon: const Icon(Icons.science_outlined),
-              label: const Text('合成資料で試す（デモ）'),
+              label: const Text('見本PDFで試す'),
             ),
           ],
           const SizedBox(height: 8),
           Text(
             demoMode
-                ? 'UTF-8のTXT。「課題名」と「提出期限」を行ごとに記載してください。'
+                ? '見本PDFで模擬抽出を試せます。手元の課題はUTF-8のTXTに「課題名」と「提出期限」を記載してください。'
                 : '対応: PDF / PNG / JPEG / TXT（最大10 MB）',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: colors.onPrimaryContainer,
@@ -539,7 +571,7 @@ class _CandidateCard extends StatelessWidget {
                     Checkbox(
                       key: Key('candidate-select-$index'),
                       value: review.isSelected,
-                      onChanged: busy || review.needsLocalTextDeadline
+                      onChanged: busy || review.needsLocalDeadline
                           ? null
                           : (value) => onSelected(value ?? false),
                       semanticLabel: '${candidate.title}を登録対象にする',
@@ -1043,7 +1075,7 @@ class _ErrorMessage extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Text(demoMode &&
                   category == DocumentImportErrorCategory.unsupportedType
-              ? 'UTF-8のTXTファイルを選んでください。'
+              ? 'UTF-8のTXTか、このアプリの見本PDFを選んでください。'
               : _errorLabel(category)),
         ),
       ),

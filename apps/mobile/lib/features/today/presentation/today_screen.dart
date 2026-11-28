@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_domain/shared_domain.dart';
 
+import '../../assignment/presentation/assignment_deadline_label.dart';
+
 import '../../../core/time/app_clock.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../../shared/widgets/empty_state.dart';
@@ -405,7 +407,7 @@ class _AssignmentCard extends ConsumerWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              '${isOverdue ? '期限超過・' : ''}締切 ${_dateTime(assignment.dueAt)}',
+              '${isOverdue ? '期限超過・' : ''}締切 ${assignment.dueDateOnly ? assignmentDateOnlyLabel(assignment.dueAt) : _dateTime(assignment.dueAt)}',
             ),
             const SizedBox(height: 8),
             Wrap(
