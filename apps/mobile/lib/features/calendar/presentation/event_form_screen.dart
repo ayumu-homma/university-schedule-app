@@ -18,6 +18,22 @@ enum _EventVisibilityChoice {
   titleOnly,
   full;
 
+  String get explanation => switch (this) {
+        _EventVisibilityChoice.inherit =>
+          '相手に見える内容と、相手の共通空き時間に反映するかどうかは、カレンダーと共有先の設定で決まります。',
+        _EventVisibilityChoice.private =>
+          'この予定は相手に表示されません。相手が共通空き時間を検索するときも、計算に含まれません。',
+        _EventVisibilityChoice.busyOnly =>
+          '相手に共有できるのは、時間帯と「予定あり」の表示だけです。\n$_availabilityNote',
+        _EventVisibilityChoice.titleOnly =>
+          '相手に共有できるのは、時間帯と予定名までです。\n$_availabilityNote',
+        _EventVisibilityChoice.full =>
+          '時間帯・予定名に加え、入力した場所とメモも相手に共有できます。\n$_availabilityNote',
+      };
+
+  static const _availabilityNote =
+      '共有先の設定によっては、一部または全部が非公開になります。相手の共通空き時間からは、共有された時間帯だけが外れます。';
+
   VisibilityLevel? get visibilityLevel => switch (this) {
         _EventVisibilityChoice.inherit => null,
         _EventVisibilityChoice.private => VisibilityLevel.private,
@@ -166,12 +182,6 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
                     ),
                     maxLines: 3,
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '「詳細まで」共有すると、この予定の場所とメモが相手に表示されます。'
-                    '課題の提出状況は共有されません。',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<_EventVisibilityChoice>(
                     key: const Key('event-visibility'),
@@ -209,6 +219,20 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
                         });
                       }
                     },
+                  ),
+                  const SizedBox(height: 8),
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      _visibility.explanation,
+                      key: const Key('event-visibility-explanation'),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '課題の提出状況は共有されません。',
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 24),
                   FilledButton.icon(

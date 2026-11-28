@@ -5,56 +5,130 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_domain/shared_domain.dart';
 import 'package:university_schedule_mobile/app/theme/app_theme.dart';
 import 'package:university_schedule_mobile/features/calendar/presentation/event_form_screen.dart';
 import 'package:university_schedule_mobile/features/timetable/data/local_schedule_repository.dart';
 import 'package:university_schedule_mobile/local_db/app_database.dart' as local;
 
 void main() {
-  testWidgets('event form explains the shared note at 350 dp and 200% text',
-      (tester) async {
-    tester.view.physicalSize = const Size(350, 780);
-    tester.view.devicePixelRatio = 1;
-    tester.platformDispatcher.textScaleFactorTestValue = 2;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    final db = local.AppDatabase(NativeDatabase.memory());
-    final router = _router(initialLocation: '/events/new');
-    addTearDown(db.close);
-    addTearDown(router.dispose);
+  for (final editing in [false, true]) {
+    testWidgets(
+        'event form explains current sharing at 350 dp and 200% text (editing=$editing)',
+        (tester) async {
+      tester.view.physicalSize = const Size(350, 780);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final db = local.AppDatabase(NativeDatabase.memory());
+      final repository = DriftScheduleRepository(db, enableDemoData: true);
+      final eventId = editing
+          ? await repository.createEvent(
+              ownerUserId: demoUserId,
+              input: EventInput(
+                title: '見本の活動予定',
+                startAt: DateTime.utc(2026, 11, 29, 1, 15),
+                endAt: DateTime.utc(2026, 11, 29, 2),
+                visibilityLevel: VisibilityLevel.busyOnly,
+              ),
+            )
+          : null;
+      final router = _router(
+        initialLocation: editing ? '/event/$eventId/edit' : '/events/new',
+      );
+      addTearDown(router.dispose);
+      addTearDown(db.close);
 
-    await tester.pumpWidget(ProviderScope(
-      overrides: _scheduleOverrides(db),
-      child: MaterialApp.router(theme: AppTheme.light(), routerConfig: router),
-    ));
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(ProviderScope(
+        overrides: _scheduleOverrides(db),
+        child:
+            MaterialApp.router(theme: AppTheme.light(), routerConfig: router),
+      ));
+      await tester.pumpAndSettle();
 
-    final notice = find.text(
-      '「詳細まで」共有すると、この予定の場所とメモが相手に表示されます。'
-      '課題の提出状況は共有されません。',
-    );
-    final formList = find.byKey(const Key('event-form-list'));
-    final formScroll =
-        find.descendant(of: formList, matching: find.byType(Scrollable)).first;
-    await tester.scrollUntilVisible(notice, 140, scrollable: formScroll);
-    await tester.pumpAndSettle();
-    expect(notice.hitTestable(), findsOneWidget);
-    expect(tester.renderObject<RenderParagraph>(notice).didExceedMaxLines,
-        isFalse);
+      final form = find.byKey(const Key('event-form-list'));
+      final scroll =
+          find.descendant(of: form, matching: find.byType(Scrollable)).first;
+      final picker = find.byKey(const Key('event-visibility'));
+      final notice = find.byKey(const Key('event-visibility-explanation'));
+      const privateMessage = 'この予定は相手に表示されません。相手が共通空き時間を検索するときも、計算に含まれません。';
+      const availability =
+          '共有先の設定によっては、一部または全部が非公開になります。相手の共通空き時間からは、共有された時間帯だけが外れます。';
+      const messages = {
+        '自分のみ': privateMessage,
+        '予定ありのみ': '相手に共有できるのは、時間帯と「予定あり」の表示だけです。\n$availability',
+        'タイトルまで': '相手に共有できるのは、時間帯と予定名までです。\n$availability',
+        '詳細まで': '時間帯・予定名に加え、入力した場所とメモも相手に共有できます。\n$availability',
+        'カレンダーの設定に従う': '相手に見える内容と、相手の共通空き時間に反映するかどうかは、カレンダーと共有先の設定で決まります。',
+      };
 
-    final scope = find.byKey(const Key('event-visibility'));
-    await tester.ensureVisible(scope);
-    await tester.pumpAndSettle();
-    await tester.tap(scope);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('詳細まで').last);
-    await tester.pumpAndSettle();
-    expect(find.descendant(of: scope, matching: find.text('詳細まで')),
-        findsOneWidget);
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
+      Future<void> expectCurrent(String selection) async {
+        await tester.scrollUntilVisible(notice, 140, scrollable: scroll);
+        await tester.ensureVisible(notice);
+        await tester.pumpAndSettle();
+        expect(notice.hitTestable(), findsOneWidget);
+        final paragraph = tester.renderObject<RenderParagraph>(notice);
+        expect(paragraph.text.toPlainText(), messages[selection]);
+        expect(paragraph.didExceedMaxLines, isFalse);
+        final bounds = tester.getRect(notice);
+        expect(bounds.left, greaterThanOrEqualTo(0));
+        expect(bounds.right, lessThanOrEqualTo(350));
+        expect(bounds.top, greaterThanOrEqualTo(0));
+        expect(bounds.bottom, lessThanOrEqualTo(780));
+        expect(tester.takeException(), isNull);
+      }
+
+      await expectCurrent(editing ? '予定ありのみ' : '自分のみ');
+      for (final selection in messages.keys) {
+        await tester.scrollUntilVisible(picker, -110, scrollable: scroll);
+        await tester.pumpAndSettle();
+        await tester.tap(picker);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(selection).last);
+        await tester.pumpAndSettle();
+        expect(find.descendant(of: picker, matching: find.text(selection)),
+            findsOneWidget);
+        await expectCurrent(selection);
+      }
+      await tester.scrollUntilVisible(picker, -110, scrollable: scroll);
+      await tester.pumpAndSettle();
+      await tester.tap(picker);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(editing ? '予定ありのみ' : '自分のみ').last);
+      await tester.pumpAndSettle();
+      await expectCurrent(editing ? '予定ありのみ' : '自分のみ');
+      if (editing) {
+        final saved = (await repository.eventsForUser(demoUserId))
+            .singleWhere((event) => event.id == eventId);
+        expect(saved.visibilityLevel, VisibilityLevel.busyOnly);
+      }
+      final save = find.byKey(const Key('event-save'));
+      await tester.scrollUntilVisible(save, 100, scrollable: scroll);
+      await tester.pumpAndSettle();
+      expect(save.hitTestable(), findsOneWidget);
+
+      await tester.scrollUntilVisible(picker, -110, scrollable: scroll);
+      await tester.pumpAndSettle();
+      await tester.tap(picker);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('詳細まで').last);
+      await tester.pumpAndSettle();
+      await expectCurrent('詳細まで');
+      await tester.tap(find.widgetWithText(NavigationDestination, 'カレンダー'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('discard-changes')));
+      await tester.pumpAndSettle();
+      expect(find.text('calendar'), findsOneWidget);
+      router.go(editing ? '/event/$eventId/edit' : '/events/new');
+      await tester.pumpAndSettle();
+      await expectCurrent(editing ? '予定ありのみ' : '自分のみ');
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 10));
+    });
+  }
 
   testWidgets('event form persists explicit calendar inheritance as NULL',
       (tester) async {
