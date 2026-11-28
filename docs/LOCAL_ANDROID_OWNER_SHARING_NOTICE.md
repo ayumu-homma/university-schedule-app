@@ -49,4 +49,19 @@ Android 16／API 36のエミュレーターを通常ランチャーから起動�
 
 <img src="assets/local-acceptance/share-owner-settings-large.png" width="380" alt="Androidエミュレーターの公開範囲。文字設定2.0で4つの選択肢と詳細までの説明全文、保存ボタンが見える">
 
+## Windows Flutterでの接続回帰
+
+上記と同じ実装から、専用ローカルSupabaseにつないだWindows Flutterでも公開範囲を保存しました。架空のAの設定画面から、同じ予定1件に対し別アカウントBへの公開範囲を順番に変更し、Bの実認証セッションで取得した応答と画面を照合しました。
+
+| Aの保存値 | Bの応答と画面 | テスト |
+| --- | --- | --- |
+| 予定ありのみ | 時刻と「予定あり」。タイトル、教室、メモは表示されない | [BUSY_ONLY](../apps/mobile/test/p152_friend_visibility_busy_only_live_test.dart) |
+| タイトルのみ | 時刻とタイトル。教室とメモは表示されない | [TITLE_ONLY](../apps/mobile/test/p162_friend_visibility_title_only_live_test.dart) |
+| 詳細まで | 時刻、タイトル、教室、メモを表示 | [FULL](../apps/mobile/test/p148_friend_visibility_live_save_to_other_viewer_test.dart) |
+| 自分のみ | 応答も表示も0件 | [PRIVATE](../apps/mobile/test/p163_friend_visibility_private_live_test.dart) |
+
+接続試験は `apps/mobile` から `flutter test --no-pub <テストのパス>` を1本ずつ実行します。必要な試験入力は[接続試験リスト](../scripts/flutter_connected_tests.json)と各テストの定義を参照し、ループバックの接続先を自分の使い捨て環境に合わせます。今回の実行は同じ架空のA/Bと予定を使えるよう試験用の接続先と入力の読み込みだけを調整しました。
+
+同じクリーン取得のWindows Flutterで `python ../../scripts/run_flutter_local_tests.py` を実行し、146ファイルのローカル試験で879件成功、失敗0、スキップ3でした。上表の接続試験は別に実行し、4件すべて成功しました。
+
 閲覧者側の共有4段階は、別の固定接続版で観測しました。[閲覧者側の手順・画像](https://github.com/ayumu-homma/university-schedule-app/blob/45cd0e869749c5ab41ca7a51b112bfdb5fae7366/docs/LOCAL_ANDROID_FIXED_SHARING.md)
