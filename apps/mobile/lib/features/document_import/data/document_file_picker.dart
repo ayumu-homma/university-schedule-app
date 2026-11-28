@@ -48,6 +48,7 @@ class PlatformDocumentFilePicker implements DocumentFilePicker {
       extension: platformFile.extension ?? '',
       declaredSize: platformFile.size,
       bytes: bytes,
+      localPdfName: localDemo ? platformFile.name : null,
     );
   }
 }

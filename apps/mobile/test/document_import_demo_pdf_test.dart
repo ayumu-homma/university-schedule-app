@@ -83,6 +83,56 @@ void main() {
     expect(await db.select(db.assignments).get(), isEmpty);
     expect(await db.select(db.exams).get(), isEmpty);
 
+    final beforeReject = find.text('すべて選択');
+    await _show(tester, beforeReject);
+    await tester.tap(beforeReject);
+    await tester.pumpAndSettle();
+    expect(find.text('選択した2件を登録'), findsOneWidget);
+    final selectedBeforeRejection = scope
+        .read(documentImportControllerProvider)
+        .requireValue
+        .batch!
+        .candidates
+        .where((candidate) => candidate.isSelected)
+        .map((candidate) => candidate.localId)
+        .toSet();
+    final cachedBeforeRejection =
+        await db.select(db.documentCandidatesCache).get();
+
+    await _show(tester, pick);
+    await tester.tap(pick);
+    await tester.pumpAndSettle();
+    final rejectedName = find.textContaining('other-schedule.pdf');
+    await _show(tester, rejectedName);
+    expect(rejectedName, findsOneWidget);
+    expect(find.textContaining('private-folder'), findsNothing);
+    expect(find.text('新しい候補は0件です。登録できません。'), findsOneWidget);
+    expect(find.text('見本PDFの模擬抽出'), findsNothing);
+    expect(find.byKey(const Key('document-confirm-button')), findsNothing);
+    await scope
+        .read(documentImportControllerProvider.notifier)
+        .confirmSelected();
+    expect(await db.select(db.assignments).get(), isEmpty);
+    expect(await db.select(db.exams).get(), isEmpty);
+    expect(await db.select(db.documentCandidatesCache).get(),
+        unorderedEquals(cachedBeforeRejection));
+
+    final resume = find.text('前の見本PDFのレビューを再開');
+    await _show(tester, resume);
+    await tester.tap(resume);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('other-schedule.pdf'), findsNothing);
+    final restored =
+        scope.read(documentImportControllerProvider).requireValue.batch!;
+    expect(restored.sourceId, batch.sourceId);
+    expect(
+      restored.candidates
+          .where((candidate) => candidate.isSelected)
+          .map((candidate) => candidate.localId)
+          .toSet(),
+      selectedBeforeRejection,
+    );
+
     final source = find.text('見本PDF p.1 の原文を表示');
     await _show(tester, source);
     await tester.tap(source);
@@ -170,5 +220,6 @@ class _OtherPdf implements DocumentFilePicker {
         extension: 'pdf',
         declaredSize: bytes.length,
         bytes: bytes,
+        localPdfName: 'private-folder/other-schedule.pdf',
       );
 }

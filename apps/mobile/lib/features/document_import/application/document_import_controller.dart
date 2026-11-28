@@ -33,6 +33,7 @@ class DocumentImportViewState {
     required this.phase,
     this.batch,
     this.errorCategory,
+    this.rejectedPdfName,
     this.confirmedCount = 0,
     this.failedCount = 0,
   });
@@ -43,6 +44,7 @@ class DocumentImportViewState {
   final DocumentImportUiPhase phase;
   final DocumentReviewBatch? batch;
   final DocumentImportErrorCategory? errorCategory;
+  final String? rejectedPdfName;
   final int confirmedCount;
   final int failedCount;
 
@@ -62,6 +64,7 @@ class DocumentImportViewState {
     DocumentReviewBatch? batch,
     bool clearBatch = false,
     DocumentImportErrorCategory? errorCategory,
+    String? rejectedPdfName,
     bool clearError = false,
     int? confirmedCount,
     int? failedCount,
@@ -70,6 +73,8 @@ class DocumentImportViewState {
       phase: phase ?? this.phase,
       batch: clearBatch ? null : (batch ?? this.batch),
       errorCategory: clearError ? null : (errorCategory ?? this.errorCategory),
+      rejectedPdfName:
+          clearError ? null : (rejectedPdfName ?? this.rejectedPdfName),
       confirmedCount: confirmedCount ?? this.confirmedCount,
       failedCount: failedCount ?? this.failedCount,
     );
@@ -264,7 +269,14 @@ class DocumentImportController extends AsyncNotifier<DocumentImportViewState> {
       ));
     } on DocumentImportFailure catch (error) {
       if (!_isCurrentOperation(generation, cancellation)) return;
-      _setFailure(error.category);
+      final rejectedPdf = ref.read(appConfigProvider).demoMode &&
+          file.mediaType == DocumentMediaType.pdf &&
+          error.category == DocumentImportErrorCategory.unsupportedType;
+      _setFailure(
+        error.category,
+        rejectedPdfName:
+            rejectedPdf ? file.localPdfDisplayName ?? '選んだPDF' : null,
+      );
     } on Object {
       if (!_isCurrentOperation(generation, cancellation)) return;
       _setFailure(DocumentImportErrorCategory.internalError);
@@ -273,6 +285,18 @@ class DocumentImportController extends AsyncNotifier<DocumentImportViewState> {
         _activeCancellation = null;
       }
     }
+  }
+
+  void resumePreviousReview() {
+    final current = _current;
+    final batch = current.batch;
+    if (current.isBusy || current.rejectedPdfName == null || batch == null) {
+      return;
+    }
+    state = AsyncData(DocumentImportViewState(
+      phase: DocumentImportUiPhase.ready,
+      batch: batch,
+    ));
   }
 
   void cancelAnalysis() {
@@ -413,7 +437,9 @@ class DocumentImportController extends AsyncNotifier<DocumentImportViewState> {
   Future<void> confirmSelected() async {
     final current = _current;
     final batch = current.batch;
-    if (batch == null || current.isBusy) return;
+    if (batch == null || current.isBusy || current.rejectedPdfName != null) {
+      return;
+    }
     final selected = batch.candidates
         .where((candidate) => candidate.canConfirm)
         .toList(growable: false);
@@ -567,10 +593,14 @@ class DocumentImportController extends AsyncNotifier<DocumentImportViewState> {
         !cancellation.isCancelled;
   }
 
-  void _setFailure(DocumentImportErrorCategory category) {
+  void _setFailure(
+    DocumentImportErrorCategory category, {
+    String? rejectedPdfName,
+  }) {
     state = AsyncData(_current.copyWith(
       phase: DocumentImportUiPhase.failed,
       errorCategory: category,
+      rejectedPdfName: rejectedPdfName,
     ));
   }
 

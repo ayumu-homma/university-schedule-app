@@ -49,6 +49,7 @@ class DocumentImportChatScreen extends ConsumerWidget {
     final value = asyncState.valueOrNull;
     final isSamplePdf =
         demoMode && value?.batch?.mediaType == DocumentMediaType.pdf;
+    final showReview = value?.batch != null && value?.rejectedPdfName == null;
     final selectedCount = value?.batch?.candidates
             .where((candidate) => candidate.canConfirm)
             .length ??
@@ -59,7 +60,7 @@ class DocumentImportChatScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('資料から予定を見つける'),
         actions: [
-          if (value?.batch != null)
+          if (showReview)
             IconButton(
               tooltip: '資料キャッシュを削除',
               onPressed: value!.isBusy
@@ -121,9 +122,19 @@ class DocumentImportChatScreen extends ConsumerWidget {
                     _ErrorMessage(
                       category: state.errorCategory!,
                       demoMode: demoMode,
+                      rejectedPdfName: state.rejectedPdfName,
                     ),
+                    if (state.rejectedPdfName != null && state.batch != null)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton(
+                          onPressed: controller.resumePreviousReview,
+                          child: Text(
+                              isSamplePdf ? '前の見本PDFのレビューを再開' : '前の資料のレビューを再開'),
+                        ),
+                      ),
                   ],
-                  if (state.batch != null) ...[
+                  if (showReview) ...[
                     const SizedBox(height: 20),
                     _ChatBubble(
                       assistant: false,
@@ -186,7 +197,7 @@ class DocumentImportChatScreen extends ConsumerWidget {
           ),
         ),
       ),
-      bottomNavigationBar: value?.batch == null || !available
+      bottomNavigationBar: !showReview || !available
           ? null
           : SafeArea(
               child: Material(
@@ -1060,10 +1071,15 @@ class _FeatureUnavailableCard extends StatelessWidget {
 }
 
 class _ErrorMessage extends StatelessWidget {
-  const _ErrorMessage({required this.category, required this.demoMode});
+  const _ErrorMessage({
+    required this.category,
+    required this.demoMode,
+    this.rejectedPdfName,
+  });
 
   final DocumentImportErrorCategory category;
   final bool demoMode;
+  final String? rejectedPdfName;
 
   @override
   Widget build(BuildContext context) {
@@ -1073,10 +1089,22 @@ class _ErrorMessage extends StatelessWidget {
         color: Theme.of(context).colorScheme.errorContainer,
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: Text(demoMode &&
-                  category == DocumentImportErrorCategory.unsupportedType
-              ? 'UTF-8のTXTか、このアプリの見本PDFを選んでください。'
-              : _errorLabel(category)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (rejectedPdfName != null) ...[
+                Text('取り込めなかったPDF\n$rejectedPdfName'),
+                const SizedBox(height: 8),
+                const Text('新しい候補は0件です。登録できません。'),
+                const SizedBox(height: 8),
+              ],
+              Text(demoMode &&
+                      category == DocumentImportErrorCategory.unsupportedType
+                  ? 'UTF-8のTXTか、このアプリの見本PDFを選んでください。'
+                  : _errorLabel(category)),
+            ],
+          ),
         ),
       ),
     );

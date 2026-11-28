@@ -32,17 +32,19 @@ class DocumentImportCancellation {
 }
 
 /// An in-memory selection passed directly to the authenticated upload
-/// boundary. The original filename is discarded after extension validation.
+/// boundary. Only local PDF review can retain a display name for an error.
 class DocumentSelectedFile {
   const DocumentSelectedFile({
     required this.extension,
     required this.mediaType,
     required this.bytes,
+    this.localPdfDisplayName,
   });
 
   final String extension;
   final DocumentMediaType mediaType;
   final Uint8List bytes;
+  final String? localPdfDisplayName;
 
   int get byteLength => bytes.lengthInBytes;
   String get contentHash => sha256.convert(bytes).toString();
@@ -51,6 +53,7 @@ class DocumentSelectedFile {
     required String extension,
     required int declaredSize,
     required Uint8List bytes,
+    String? localPdfName,
   }) {
     final normalizedExtension = extension.trim().toLowerCase();
     final mediaType = switch (normalizedExtension) {
@@ -83,7 +86,25 @@ class DocumentSelectedFile {
       },
       mediaType: mediaType,
       bytes: bytes,
+      localPdfDisplayName: mediaType == DocumentMediaType.pdf
+          ? _safeLocalDisplayName(localPdfName)
+          : null,
     );
+  }
+
+  static String? _safeLocalDisplayName(String? name) {
+    if (name == null) return null;
+    final basename = name
+        .split(RegExp(r'[/\\]'))
+        .last
+        .replaceAll(
+            RegExp(
+                r'[\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]'),
+            '')
+        .trim();
+    return basename.isEmpty
+        ? null
+        : String.fromCharCodes(basename.runes.take(255));
   }
 
   static bool _matchesContent(
