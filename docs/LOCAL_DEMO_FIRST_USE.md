@@ -205,6 +205,22 @@ Android 16の実物Pixel 6に固定 `76beff1be707…` を入れ、通常ラン�
 <img src="assets/local-acceptance/r2-76be-study-50-40.png" width="380" alt="同じ固定APKのAndroidエミュレーター。残90分、最低30分。13時から50分を割付、不足40分">
 <img src="assets/local-acceptance/r2-76be-study-70-20-cold.png" width="380" alt="同じAPKを冷起動した空きコマ計画。保存した条件で12時40分から70分を割付、不足20分">
 
+### 件数修正版で提出・取消と時間割を追試する
+
+Android 16（API 36）エミュレーターで、先行デモの架空データを保持して固定Profile APK `76beff1be707…` を上書きインストールし、端末上でAPKのSHA-256を確認しました。
+
+1. 「課題・テスト」→「未提出」で、架空の「計算量レポート」の「提出済みを記録」を押します。アプリのプロセスを終了し、Androidランチャーから起動して「提出済み」を開くと、同じ課題が提出後の履歴に残っています。
+2. その課題の状態を押して「未着手に戻す」を選びます。取消のメッセージを確認し、もう一度冷起動して「未提出」を開きます。元の締切を過ぎた同じ課題が「期限切れの課題」に戻り、提出を再度記録できます。
+
+<img src="assets/local-acceptance/r2-76be-assignment-submitted-cold.png" width="380" alt="Androidエミュレーター。冷起動後の提出後の履歴に、提出済みの計算量レポートが表示される">
+<img src="assets/local-acceptance/r2-76be-assignment-open-cold.png" width="380" alt="Androidエミュレーター。取消して冷起動した後、計算量レポートは未提出の期限切れ一覧に戻る">
+
+3. 「時間割」→「日ごと」→「月」で2限を確認します。「週全体」でも同じ科目とA101を確認します。週表示の月曜2限を押すと、確認画面に10:40〜12:10とA101が表示されます。「授業の詳細を開く」で科目名、月曜2限、A101が一致します。
+
+<img src="assets/local-acceptance/r2-76be-timetable-day.png" width="380" alt="Androidエミュレーターの日表示。月曜2限10時40分から12時10分にアルゴリズムとデータ構造Ⅰ、A101">
+<img src="assets/local-acceptance/r2-76be-timetable-week.png" width="380" alt="Androidエミュレーターの週表示。月曜2限の同じ科目タイルにA101">
+<img src="assets/local-acceptance/r2-76be-timetable-course.png" width="380" alt="Androidエミュレーターの授業詳細。週表示から開いた同じ科目の月曜2限とA101">
+
 ## ローカルテスト
 
 ```powershell
