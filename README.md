@@ -47,6 +47,8 @@ flutter build apk --flavor staging --debug `
 
 アカウント入力なしの初回起動を試すには、ビルド時に `--dart-define=APP_DEMO_FIRST_USE=true` を加えます。「見本を試す」か「自分の時間割を作る」を選びます。[初回起動・TXT・再計画の追試](docs/LOCAL_DEMO_FIRST_USE.md)
 
+見本PDFの候補・原文照合と、別PDFの拒否・レビュー再開は [資料取り込みの追試](docs/LOCAL_DEMO_SAMPLE_PDF.md) に記録しています。実測アプリのソースは `d05e96f895d327429afe54377398bbc81a6c74db` です。
+
 ## 実装と検証
 
 初回導線を追加する前の試験対象ソースは `7aa44bb2ba9463f4a76ea0a27d905e18d9adef57` です。[架空データで追試する手順](docs/LOCAL_ACCEPTANCE_WALKTHROUGH.md)に、クリーン取得からのビルド、Androidデモの操作、画面ごとの合格条件をまとめています。[Pixel 7aの実測](docs/LOCAL_ACCEPTANCE_WALKTHROUGH.md#google-pixel-7a実機android-16--api-36の実測)には、その2版の予約・到着時刻を掲載しています。

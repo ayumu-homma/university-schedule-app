@@ -18,3 +18,19 @@ flutter test --no-pub --concurrency=1 --reporter expanded test/document_import_d
 ```
 
 最初のテストは通常の追加メニュー、同梱PDF、p.1の原文表示、編集、登録、再取込を実際のFlutter画面とDriftで確認します。異なるPDFを返したケースでは候補0件を確認します。2番目は同じ日付の時刻指定なしと明示の23:59を登録し、SQLite移行・再読込後の表示と重複防止を確認します。Androidランチャー・実機・OSファイルダイアログの結果は別に記録します。
+
+## Android API 36で別PDFを選んだときの確認
+
+実測のアプリ実装は `d05e96f895d327429afe54377398bbc81a6c74db`、ローカルデモのProfile APKはSHA-256 `2ddcd91f8df1e1fc3da27ebf2e0397263acb1f0db5f4bad35eab3245b28ad5f2`。APKはARM64・x86_64対応です。画像は同じエミュレーターで撮影しました。
+
+1. 通常起動し、空の時間割から「＋」→「資料から予定を見つける」→「見本PDFで試す」を開きます。「すべて選択」で3候補のうち2件が登録対象になります。ここでは登録を押しません。
+2. 別の架空日程をPDFに印刷し、`Uni-other-schedule.pdf` として保存します。「TXT・見本PDFを選ぶ」から、このファイルを選びます。選んだ名前、候補0件、登録不可が表示されます。
+3. 「前の見本PDFのレビューを再開」を押します。見本PDFの3候補と元の2選択が戻り、直前のファイル名は消えます。アプリを終了してランチャーから再度開き、保存済みの課題・試験がどちらも0件であることを確認します。
+
+<img src="assets/local-acceptance/r2-demo-pdf-rejected.png" width="380" alt="Android API 36エミュレーターで別PDFを拒否した後の画面。選んだファイル名、新しい候補0件、登録不可、前のレビューを再開する操作が表示される">
+
+別PDFを選んだ直後の画面です。ファイル名と0件を確認します。
+
+<img src="assets/local-acceptance/r2-demo-pdf-resumed.png" width="380" alt="Android API 36エミュレーターで前の見本PDFのレビューを再開した画面。3候補と選択済み2件が戻り、見本PDFの原文に進める">
+
+再開後の画面です。元の3候補と2選択を確認します。
