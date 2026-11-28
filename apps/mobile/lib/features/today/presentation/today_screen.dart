@@ -326,19 +326,8 @@ class _ProjectionSection extends StatelessWidget {
                         style: item.kind == EventKind.course
                             ? Theme.of(context).textTheme.titleMedium?.copyWith(
                                   fontWeight: FontWeight.w700,
-                                  color: item == highlightItem
-                                      ? Theme.of(context)
-                                          .colorScheme
-                                          .onPrimaryContainer
-                                      : null,
                                 )
-                            : item == highlightItem
-                                ? TextStyle(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onPrimaryContainer,
-                                  )
-                                : null,
+                            : null,
                       ),
                       subtitle: item.kind == EventKind.course
                           ? Text(

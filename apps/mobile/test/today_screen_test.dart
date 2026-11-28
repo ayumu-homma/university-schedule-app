@@ -42,16 +42,8 @@ void main() {
       scrollable: scrollable,
     );
     expect(find.text('現在の授業'), findsWidgets);
-    final currentCourse = tester.widget<Text>(
-      currentCourseFinder,
-    );
-    final courseContext = tester.element(
-      currentCourseFinder,
-    );
-    expect(
-      currentCourse.style?.color,
-      Theme.of(courseContext).colorScheme.onPrimaryContainer,
-    );
+    final currentCourse = tester.widget<Text>(currentCourseFinder);
+    expect(currentCourse.style?.fontWeight, FontWeight.w700);
     await tester.scrollUntilVisible(
       find.text('今日の課題'),
       300,

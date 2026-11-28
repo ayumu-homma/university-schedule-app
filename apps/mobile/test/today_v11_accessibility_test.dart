@@ -1,6 +1,8 @@
-import 'dart:ui' show SemanticsAction;
+import 'dart:math' as math;
+import 'dart:ui' show ImageByteFormat, SemanticsAction;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -131,6 +133,84 @@ void main() {
       findsOneWidget,
     );
   });
+
+  for (final dark in [false, true]) {
+    testWidgets(
+        'the current course title contrasts with its painted card (dark=$dark)',
+        (tester) async {
+      const viewport = Size(412, 915);
+      const captureKey = Key('today-contrast-capture');
+      await _setViewport(tester, viewport);
+      final router = _router();
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(RepaintBoundary(
+        key: captureKey,
+        child: _app(
+          router: router,
+          viewportSize: viewport,
+          now: now,
+          state: _state(now, withData: true),
+          dark: dark,
+        ),
+      ));
+      await tester.pumpAndSettle();
+
+      final title = find.byKey(const Key('today-current-course'));
+      expect(title, findsOneWidget);
+      await tester.ensureVisible(title);
+      await tester.pumpAndSettle();
+
+      final paragraph =
+          find.descendant(of: title, matching: find.byType(RichText));
+      final foreground = tester.widget<RichText>(paragraph).text.style!.color!;
+      final card = find.ancestor(of: title, matching: find.byType(Card));
+      expect(card, findsOneWidget);
+      final material =
+          find.descendant(of: card, matching: find.byType(Material));
+      final background = tester.widget<Material>(material).color!;
+
+      final capture = find.byKey(captureKey);
+      final boundary = tester.renderObject<RenderRepaintBoundary>(capture);
+      final titleBounds =
+          tester.getRect(title).shift(-tester.getTopLeft(capture));
+      final pixels = await tester.runAsync(() async {
+        final image = await boundary.toImage();
+        try {
+          final rgba =
+              (await image.toByteData(format: ImageByteFormat.rawRgba))!;
+          final colors = <int>{};
+          for (var y = titleBounds.top.ceil();
+              y < titleBounds.bottom.floor();
+              y++) {
+            for (var x = titleBounds.left.ceil();
+                x < titleBounds.right.floor();
+                x++) {
+              colors.add(rgba.getUint32(4 * (y * image.width + x)));
+            }
+          }
+          return colors;
+        } finally {
+          image.dispose();
+        }
+      });
+
+      int rgbaValue(Color color) {
+        final argb = color.toARGB32();
+        return ((argb & 0xffffff) << 8) | (argb >> 24);
+      }
+
+      expect(
+          pixels, containsAll([rgbaValue(foreground), rgbaValue(background)]));
+      final first = foreground.computeLuminance();
+      final second = background.computeLuminance();
+      final ratio =
+          (math.max(first, second) + 0.05) / (math.min(first, second) + 0.05);
+      expect(ratio, greaterThanOrEqualTo(4.5));
+      debugPrint('Today current course, dark=$dark: '
+          '$foreground on $background, ${ratio.toStringAsFixed(2)}:1');
+    });
+  }
 
   testWidgets('200% scale and long Japanese course text stays reachable',
       (tester) async {
