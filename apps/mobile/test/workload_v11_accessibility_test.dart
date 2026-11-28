@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -319,9 +320,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('課題 3件'), findsOneWidget);
-    expect(find.text('テスト 1件'), findsOneWidget);
-    expect(find.text('未提出 2件 · 期限切れ 0件 · 今日 1件'), findsOneWidget);
+    expect(find.text('課題 3\u2060件'), findsOneWidget);
+    expect(find.text('テスト 1\u2060件'), findsOneWidget);
+    expect(
+      find.text('未提出 2\u2060件 · 期限切れ 0\u2060件 · 今日 1\u2060件'),
+      findsOneWidget,
+    );
     final todayAction = find.text('今日を見る');
     await tester.ensureVisible(todayAction);
     await tester.tap(todayAction);
@@ -332,14 +336,58 @@ void main() {
     await tester.tap(find.byKey(const Key('academic-mode-exams')));
     await tester.pumpAndSettle();
     expect(find.text('今日の小テスト'), findsOneWidget);
-    expect(find.text('課題 3件'), findsOneWidget);
-    expect(find.text('テスト 1件'), findsOneWidget);
+    expect(find.text('課題 3\u2060件'), findsOneWidget);
+    expect(find.text('テスト 1\u2060件'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('academic-mode-assignments')));
     await tester.pumpAndSettle();
     expect(find.text('今日が締切の課題'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  for (final textScale in [1.0, 2.0]) {
+    testWidgets('360 dp ${textScale}x keeps workload counts on one line',
+        (tester) async {
+      const size = Size(360, 800);
+      await tester.binding.setSurfaceSize(size);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final router = _router();
+      addTearDown(router.dispose);
+      final state = _state(now: now).copyWith(
+        assignments: [
+          for (var index = 0; index < 12; index++)
+            Assignment(
+              id: 'overdue-$index',
+              ownerUserId: 'student',
+              title: '期限切れの架空課題 $index',
+              dueAt: _jst(2026, 7, 14, 18),
+            ),
+        ],
+      );
+      await tester.pumpWidget(
+        _app(
+            state: state,
+            now: now,
+            router: router,
+            mediaSize: size,
+            textScale: textScale),
+      );
+      await tester.pumpAndSettle();
+
+      _expectCountOnOneLine(tester, '課題 12\u2060件', '12');
+      _expectCountOnOneLine(tester, 'テスト 1\u2060件', '1');
+      const summary = '未提出 12\u2060件 · 期限切れ 12\u2060件 · 今日 0\u2060件';
+      _expectCountOnOneLine(tester, summary, '12');
+      _expectCountOnOneLine(tester, summary, '0');
+      _expectModeControls(tester);
+
+      await tester.tap(find.byKey(const Key('academic-mode-exams')));
+      await tester.pumpAndSettle();
+      expect(find.byType(ExamListScreen), findsOneWidget);
+      _expectCountOnOneLine(tester, 'テスト 1\u2060件', '1');
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   final viewportCases = <({
     String name,
@@ -418,6 +466,10 @@ void main() {
           -150,
           scrollable: _routeScrollable(),
         );
+        await Scrollable.ensureVisible(tester.element(examsMode),
+            alignment: 0.25);
+        await tester.pumpAndSettle();
+        expect(examsMode.hitTestable(), findsOneWidget);
         await tester.tap(examsMode);
         await tester.pumpAndSettle();
         _expectModeControls(tester);
@@ -428,6 +480,28 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+  }
+}
+
+void _expectCountOnOneLine(WidgetTester tester, String text, String digits) {
+  final paragraph = tester.renderObject<RenderParagraph>(
+    find.descendant(of: find.text(text), matching: find.byType(RichText)),
+  );
+  final occurrence = '$digits\u2060件';
+  expect(text, contains(occurrence));
+  for (var start = text.indexOf(occurrence);
+      start >= 0;
+      start = text.indexOf(occurrence, start + occurrence.length)) {
+    final boxes = paragraph.getBoxesForSelection(TextSelection(
+      baseOffset: start,
+      extentOffset: start + occurrence.length,
+    ));
+    expect(boxes, isNotEmpty);
+    expect(boxes.map((box) => box.top).toSet(), hasLength(1));
+    expect(
+        boxes
+            .every((box) => box.left >= 0 && box.right <= paragraph.size.width),
+        isTrue);
   }
 }
 

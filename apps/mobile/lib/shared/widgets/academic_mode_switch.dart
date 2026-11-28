@@ -81,7 +81,10 @@ class _ModeButton extends StatelessWidget {
       children: [
         Icon(icon, size: AppSizes.iconSmall),
         const SizedBox(width: AppSpacing.xs),
-        Flexible(child: Text('$label $count件', textAlign: TextAlign.center)),
+        // Keep the digits and their unit together when the label wraps.
+        Flexible(
+          child: Text('$label $count\u2060件', textAlign: TextAlign.center),
+        ),
       ],
     );
     return Semantics(

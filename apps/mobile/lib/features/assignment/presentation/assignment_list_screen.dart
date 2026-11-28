@@ -217,32 +217,38 @@ class _AssignmentAttentionSummary extends StatelessWidget {
         : attention.open > 0
             ? '未提出を見る'
             : '課題を追加';
+    final details = Semantics(
+      label: '締切の確認。未提出 ${attention.open}件、'
+          '期限切れ ${attention.overdue}件、今日締切 ${attention.today}件',
+      excludeSemantics: true,
+      child: Text(
+        // A count can move to the next line with its unit.
+        '未提出 ${attention.open}\u2060件 · '
+        '期限切れ ${attention.overdue}\u2060件 · '
+        '今日 ${attention.today}\u2060件',
+        style: Theme.of(context).textTheme.bodyMedium,
+      ),
+    );
+    final action = TextButton(onPressed: onAction, child: Text(actionLabel));
+    final stackAction =
+        MediaQuery.sizeOf(context).width < AppBreakpoints.compact &&
+            MediaQuery.textScalerOf(context).scale(14) >= 21;
     return Card(
       color: colorScheme.surfaceContainerLow,
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.md),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Expanded(
-              child: Semantics(
-                label: '締切の確認。未提出 ${attention.open}件、'
-                    '期限切れ ${attention.overdue}件、今日締切 ${attention.today}件',
-                child: Text(
-                  '未提出 ${attention.open}件 · '
-                  '期限切れ ${attention.overdue}件 · '
-                  '今日 ${attention.today}件',
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
+        child: stackAction
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [details, action],
+              )
+            : Row(
+                children: [
+                  Expanded(child: details),
+                  const SizedBox(width: AppSpacing.xxs),
+                  action,
+                ],
               ),
-            ),
-            const SizedBox(width: AppSpacing.xxs),
-            TextButton(
-              onPressed: onAction,
-              child: Text(actionLabel),
-            ),
-          ],
-        ),
       ),
     );
   }
