@@ -47,11 +47,15 @@ flutter build apk --flavor staging --debug `
 
 ## 実装と検証
 
+今回の試験対象ソースは `7aa44bb2ba9463f4a76ea0a27d905e18d9adef57` です。[架空データで追試する手順](docs/LOCAL_ACCEPTANCE_WALKTHROUGH.md)に、クリーン取得からのビルド、Androidデモの操作、画面ごとの合格条件をまとめています。[Pixel 7aの実測](docs/LOCAL_ACCEPTANCE_WALKTHROUGH.md#google-pixel-7a実機android-16--api-36の実測)には、先行版と配布候補の予約・到着時刻を掲載しています。
+
 [今回の検証と再現コマンド](docs/TESTING.md)を参照してください。既存の通常unit/widgetスイート、共通domain、Android JVM/Robolectric、管理画面、Edge、SQL/権限を層ごとに記録します。公開ソースのCIは[Actions](https://github.com/ayumu-homma/university-schedule-app/actions)で確認できます。コマンド成功から実機や全製品の受入を推測しません。
 
 2026年9月29日の開発版にはFlutter 802成功・1スキップ、domain 91成功、Android JVM68成功の記録がありました。これは過去の証拠です。今回の公開版の結果とは区別します。
 
-Android接続E2E、物理Android/OEM、iOS/macOS、ホスト型Auth/SMTP/OAuth、実AI/通知provider、production署名、本番運用・ストア配信は未受入です。APK/AABはReleaseに添付しません。資料取り込みのfake成功を実AI成功として扱いません。
+配布候補のローカルデモでは、Pixel 7aで通常の予約からTodayと授業詳細までを3回確認しました。同じソースの接続用ビルドでは、認証期限前後の冷起動4条件と、2台のエミュレーターで回線復帰順を逆にした競合解決を確認しました。試験ごとのAPKと結果は[検証記録](docs/TESTING.md)に記載しています。
+
+ホスト型Auth/SMTP/OAuth、実AI・FCM/APNs、iOS/macOS、production署名、本番運用とストア配信は未受入です。資料取り込みのデモでは合成候補を使います。GitHub Releaseはソースを掲載する方針です。
 
 ## ソースの見どころ
 
