@@ -186,8 +186,12 @@ Debug版の「10秒後にテスト」はAndroid内のテスト通知を配送す
 
 1. Aが公開範囲で「予定ありのみ」を選んで保存。Bが別の認証セッションで「共有」→「友だち」の時間割を開くと、「予定あり」1件を表示しました。予定の元タイトル・教室・メモはHTTP 200応答にも含まれませんでした。
 2. 同じAが「タイトルのみ」に変更して保存。同じBで再ログインし、同じ時間割を開くと、架空の「架空の演習課題 1」を1件表示しました。教室「合成教室 B205」とメモ「架空の実習準備」は引き続き応答にも表示にも含まれませんでした。
+3. Aが「詳細まで」に変更して保存。同じBが時間割を開くと、HTTP 200応答と画面の両方に、架空のタイトル・教室・メモがそろいました。
+4. Aが「非公開」に変更して保存。同じBが時間割を開くと、HTTP 200応答の予定は0件になり、「共有されている予定はありません」と表示しました。架空のタイトル・教室・メモも応答と画面から消えました。
 
-再現には上の [BUSY_ONLY](../apps/mobile/test/p152_friend_visibility_busy_only_live_test.dart) → [TITLE_ONLY](../apps/mobile/test/p162_friend_visibility_title_only_live_test.dart) の順で、同じローカル試験データを使います。試験用のループバック接続先と入力方法をローカル環境に合わせ、Flutterのテスト入口で1本ずつ実行します。公開範囲の保存と閲覧はアプリの画面と実認証を通します。配布APKの接続試験は別環境での受入項目です。
+再現には、ローカルSupabaseに架空の2アカウントを作り、友だちとして承認済みにします。Aの継承予定を日本時間2026年11月29日09:30〜10:15に1件用意し、AとBそれぞれの対象学期にこの日を含めます。Aの初期公開範囲を「非公開」、Aのカレンダーの上限を「詳細まで」にします。対象データは同じまま、テストごとにログインし直します。
+
+[BUSY_ONLY](../apps/mobile/test/p152_friend_visibility_busy_only_live_test.dart) → [TITLE_ONLY](../apps/mobile/test/p162_friend_visibility_title_only_live_test.dart) → [FULL](../apps/mobile/test/p148_friend_visibility_live_save_to_other_viewer_test.dart) → [PRIVATE](../apps/mobile/test/p163_friend_visibility_private_live_test.dart) の順で、`apps/mobile` から `flutter test --no-pub <テストのパス>` を1本ずつ実行します。接続先と各テストの試験データ入力は、[接続試験の一覧](../scripts/flutter_connected_tests.json)とテスト内のfixture定義を参照してローカル環境に合わせます。4本とも公開範囲の保存と閲覧はアプリの画面と実認証を通り、HTTP応答とFlutter画面の両方を確認しました。以下のAndroid再接続試験は同じ架空アカウントの2端末です。別アカウントでの4段階共有のAndroid受入は未確認です。
 
 同じ修正版のソースで、前節の再同期・実Authの2テストも合格しました。SQLiteにたまった変更の再接続後の反映、再起動・再送後の重複防止と、競合時の確定版の保持を確認しました。
 
