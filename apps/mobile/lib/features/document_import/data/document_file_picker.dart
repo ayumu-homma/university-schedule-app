@@ -11,13 +11,16 @@ abstract interface class DocumentFilePicker {
 }
 
 class PlatformDocumentFilePicker implements DocumentFilePicker {
-  const PlatformDocumentFilePicker();
+  const PlatformDocumentFilePicker({this.textOnly = false});
+
+  final bool textOnly;
 
   @override
   Future<DocumentSelectedFile?> pick() async {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
-      allowedExtensions: const ['pdf', 'png', 'jpg', 'jpeg', 'txt'],
+      allowedExtensions:
+          textOnly ? const ['txt'] : const ['pdf', 'png', 'jpg', 'jpeg', 'txt'],
       allowMultiple: false,
       withData: true,
       lockParentWindow: true,

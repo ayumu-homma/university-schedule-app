@@ -371,11 +371,12 @@ class StoragePreparation {
     try {
       await reference.customSelect('SELECT 1').get();
       final actualTables = _tableNames(database);
-      // The in-memory reference is opened with the current schema.  Exclude
-      // only Phase7's additive tables while validating the frozen v17 source;
-      // every pre-existing table/column/trigger remains exact.
+      // Exclude additive tables while validating the frozen v17 source.
       final expectedTables = _tableNames(referenceRaw)
-          .where((table) => !_phase7LocalNotificationTables.contains(table))
+          .where((table) =>
+              !_phase7LocalNotificationTables.contains(table) &&
+              table != 'study_plan_drafts' &&
+              table != 'demo_install_choices')
           .toList(growable: false);
       _require(jsonEncode(actualTables) == jsonEncode(expectedTables),
           'legacy_unknown_or_missing_table');
@@ -550,6 +551,7 @@ class StoragePreparation {
       _require(
           {
             _legacySourceSchemaVersion,
+            19,
             _currentStorageSchemaVersion,
           }.contains(db.select('PRAGMA user_version').single.values.single),
           'storage_schema_version_unsupported');

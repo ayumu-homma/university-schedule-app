@@ -6,8 +6,44 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:university_schedule_mobile/local_db/app_database.dart' as local;
 
 void main() {
+  test('schema 19 preserves assignments and adds scoped planner storage',
+      () async {
+    final directory = await Directory.systemTemp.createTemp('schedule-v19-');
+    addTearDown(() => directory.delete(recursive: true));
+    final file = File('${directory.path}/schedule.sqlite');
+    final previous = local.AppDatabase(NativeDatabase(file));
+    try {
+      await previous.into(previous.assignments).insert(
+            local.AssignmentsCompanion.insert(
+              id: 'kept-assignment',
+              ownerUserId: 'synthetic-owner',
+              title: '架空課題',
+              dueAt: DateTime.utc(2026, 11, 30),
+            ),
+          );
+      await previous.customStatement('DROP TABLE study_plan_drafts');
+      await previous.customStatement('DROP TABLE demo_install_choices');
+      await previous.customStatement('PRAGMA user_version = 19');
+    } finally {
+      await previous.close();
+    }
+    final upgraded = local.AppDatabase(NativeDatabase(file));
+    try {
+      expect((await upgraded.select(upgraded.assignments).getSingle()).id,
+          'kept-assignment');
+      expect(await upgraded.select(upgraded.studyPlanDrafts).get(), isEmpty);
+      expect(await upgraded.select(upgraded.demoInstallChoices).get(), isEmpty);
+      final version =
+          await upgraded.customSelect('PRAGMA user_version').getSingle();
+      expect(version.read<int>('user_version'),
+          local.appDatabaseCurrentSchemaVersion);
+    } finally {
+      await upgraded.close();
+    }
+  });
+
   for (final sourceVersion in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
-    test('schema $sourceVersion upgrades to current schema 19', () async {
+    test('schema $sourceVersion upgrades to the current schema', () async {
       final upgraded = _databaseAtVersion(sourceVersion);
 
       try {
@@ -20,7 +56,7 @@ void main() {
             .map((row) => row.read<String>('name'))
             .get();
 
-        expect(version, 19);
+        expect(version, local.appDatabaseCurrentSchemaVersion);
         if (sourceVersion >= 6) {
           expect(
             await _tableColumns(upgraded, 'events'),
@@ -178,7 +214,7 @@ void main() {
             .customSelect('PRAGMA user_version')
             .map((row) => row.read<int>('user_version'))
             .getSingle();
-        expect(version, 19);
+        expect(version, local.appDatabaseCurrentSchemaVersion);
         await _expectEmailFoundationSchema(upgraded);
         await _expectEmailConfirmationSchema(upgraded);
         await _expectEmailDedupeSchema(upgraded);
@@ -334,7 +370,7 @@ void main() {
           .customSelect('PRAGMA user_version')
           .map((row) => row.read<int>('user_version'))
           .getSingle();
-      expect(version, 19);
+      expect(version, local.appDatabaseCurrentSchemaVersion);
 
       final receipts =
           await database.select(database.emailReconciliationReceipts).get();
@@ -387,7 +423,7 @@ void main() {
           .customSelect('PRAGMA user_version')
           .map((row) => row.read<int>('user_version'))
           .getSingle();
-      expect(version, 19);
+      expect(version, local.appDatabaseCurrentSchemaVersion);
       expect(
         await _tableColumns(database, 'email_schedule_edit_receipts'),
         containsAll(<String>[
@@ -438,7 +474,7 @@ void main() {
             ..where((row) => row.id.equals('legacy-event')))
           .getSingle();
 
-      expect(version, 19);
+      expect(version, local.appDatabaseCurrentSchemaVersion);
       expect(event.isAllDay, isFalse);
       expect(
         await _tableColumns(database, 'events'),
@@ -472,7 +508,7 @@ void main() {
           .customSelect('PRAGMA user_version')
           .map((row) => row.read<int>('user_version'))
           .getSingle();
-      expect(version, 19);
+      expect(version, local.appDatabaseCurrentSchemaVersion);
       expect(
         await _tableColumns(database, 'document_sources_cache'),
         contains('owner_user_id'),

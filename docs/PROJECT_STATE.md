@@ -8,6 +8,8 @@ See [UX research](UX_RESEARCH_V1_1.md) and [design system](UX_DESIGN_SYSTEM.md) 
 
 ## Personal study planning in progress
 
+- The follow-up local demo offers a first-run choice, reads labelled UTF-8 assignment deadlines and retains study planner inputs in SQLite by owner, term, assignment and day. Windows Flutter tests exercised the ordinary event editor for 50/40, 0/90 and 70/20 and reopened file-backed databases to verify isolation and persistence. See [the follow-up walkthrough](LOCAL_DEMO_FIRST_USE.md) for the inputs and commands.
+
 - The work started from public main at `e2816e49122807bb8012a5752d88240b70f7f986` with a clean checkout. The local Flutter 3.44.4 / Dart 3.12.2 toolchain resolved the locked mobile dependencies and generated the Drift sources.
 - The domain planner reserves the minimum length for each session, operates inside the supplied time range and excludes unavailable intervals. The shared-domain suite passed 93 tests, including the 90/30-minute example (50 allocated, 40 short) and the recalculation after blocking that slot (0 allocated, 90 short). Shared-domain analysis reported no issues.
 - The planner preview is reachable from Today and assignment detail. In the widget integration test with real Drift, blocking the 50-minute slot recalculates the result, and the private work event appears in the repository only after confirmation. The focused Flutter run passed 10 tests across the planner, academic journey, offline Today and simulated document confirmation. On the Android API 36 emulator, the sample with a 25-minute and a 50-minute opening displayed 50 minutes allocated and 40 minutes short. The 13:00–13:50 work event was added after confirmation.

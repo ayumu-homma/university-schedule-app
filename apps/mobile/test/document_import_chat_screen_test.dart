@@ -51,7 +51,7 @@ void main() {
         findsOneWidget,
       );
       final supportedTypes = find.text(
-        '対応: PDF / PNG / JPEG / TXT（最大10 MB）',
+        'UTF-8のTXT。「課題名」と「提出期限」を行ごとに記載してください。',
       );
       final supportedTypesContext = tester.element(supportedTypes);
       expect(
@@ -81,7 +81,7 @@ void main() {
       );
       await tester.dragFrom(const Offset(200, 600), const Offset(0, -320));
       await tester.pumpAndSettle();
-      final userMessage = find.text('この資料から課題と試験を探して');
+      final userMessage = find.text('このTXTから課題を探す');
       expect(userMessage, findsOneWidget);
       final userMessageContext = tester.element(userMessage);
       expect(

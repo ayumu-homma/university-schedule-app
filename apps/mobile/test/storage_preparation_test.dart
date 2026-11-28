@@ -77,8 +77,7 @@ Future<void> seedLegacy(Directory root) async {
         createdAt: DateTime.utc(2026, 9, 18).add(Duration(seconds: i))));
   }
   // The fixture represents the committed pre-Phase7 source.  Build it with
-  // the current typed schema for stable seed helpers, then remove only the
-  // additive v18 notification objects and restore the source user_version.
+  // the current typed schema, then remove tables added after v17.
   final phase7Triggers = await db
       .customSelect(
         "SELECT name FROM sqlite_master WHERE type='trigger' AND name LIKE 'local_notification_epoch_%'",
@@ -89,6 +88,8 @@ Future<void> seedLegacy(Directory root) async {
         .customStatement('DROP TRIGGER IF EXISTS ${row.read<String>('name')}');
   }
   for (final table in [
+    'demo_install_choices',
+    'study_plan_drafts',
     'local_notification_occurrences',
     'local_notification_projection_states',
     'local_notification_settings',

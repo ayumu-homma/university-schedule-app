@@ -205,8 +205,10 @@ final List<RouteBase> _routes = [
   ),
   GoRoute(
     path: '/assignment/:id/edit',
-    builder: (context, state) =>
-        AssignmentFormScreen(assignmentId: state.pathParameters['id']!),
+    builder: (context, state) => AssignmentFormScreen(
+      assignmentId: state.pathParameters['id']!,
+      proposedDueAt: state.extra is DateTime ? state.extra as DateTime : null,
+    ),
   ),
   GoRoute(path: '/exams', builder: (context, state) => const ExamListScreen()),
   GoRoute(

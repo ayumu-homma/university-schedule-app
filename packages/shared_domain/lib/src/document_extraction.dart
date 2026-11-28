@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'document_candidate_codec.dart';
 import 'document_import.dart';
+import 'japan_time.dart';
 
 class SanitizedDocumentInput {
   const SanitizedDocumentInput({
@@ -82,6 +85,163 @@ class GuardedDocumentScheduleExtractor implements DocumentScheduleExtractor {
     r'\bon(?:load|error|click)\s*=|javascript\s*:',
     caseSensitive: false,
   );
+}
+
+/// Extracts explicit assignment deadlines from a user-selected plain-text file.
+class LocalTextAssignmentExtractor implements DocumentScheduleExtractor {
+  const LocalTextAssignmentExtractor();
+
+  static final _titleLabel = RegExp(r'^課題(?:名)?[ \u3000]*[:：](.*)$');
+  static final _deadlineLabel = RegExp(r'^(?:締切|提出期限)[ \u3000]*[:：](.*)$');
+  static final _controlCharacters = RegExp(r'[\x00-\x1f]');
+
+  static final _numericDate = RegExp(
+    r'^(?<year>\d{4})([/\-])(?<month>\d{1,2})\2(?<day>\d{1,2})(?=$|[ T\u3000])',
+  );
+  static final _japaneseDate = RegExp(
+    r'^(?<year>\d{4})年[ \u3000]*(?<month>\d{1,2})月[ \u3000]*(?<day>\d{1,2})日',
+  );
+  static final _dateWithoutYear = RegExp(
+    r'^(?:\d{1,2}[/\-]\d{1,2}(?=$|[ T\u3000])|\d{1,2}月[ \u3000]*\d{1,2}日)',
+  );
+  static final _clockTime = RegExp(
+    r'^(?:[ \u3000]*|T)(?:'
+    r'(?<hour>\d{1,2}):(?<minute>\d{2})|'
+    r'(?<japaneseHour>\d{1,2})時[ \u3000]*(?<japaneseMinute>\d{1,2})分'
+    r')(?:[ \u3000]*(?:JST|日本時間))?$',
+  );
+
+  @override
+  Future<ScheduleCandidateBatch> extract(SanitizedDocumentInput input) async {
+    if (input.mediaType != DocumentMediaType.plainText ||
+        input.pageCount != 1 ||
+        input.sanitizedText.length >
+            GuardedDocumentScheduleExtractor.maxTextCharacters * 2) {
+      throw const DocumentCandidateValidationException(
+        DocumentCandidateValidationIssue.unsafeContent,
+        path: r'$input',
+      );
+    }
+    GuardedDocumentScheduleExtractor._validateInput(input);
+
+    final lines = const LineSplitter().convert(input.sanitizedText);
+    final candidates = <DocumentScheduleCandidate>[];
+    for (var index = 1;
+        index < lines.length &&
+            candidates.length < DocumentCandidateBatchCodec.maxCandidates;
+        index++) {
+      final deadlineLine = _reviewLine(lines[index]);
+      final deadline = _deadlineLabel.firstMatch(deadlineLine);
+      if (deadline == null) continue;
+
+      // Both labels must be adjacent so a deadline cannot cross a section.
+      final titleLine = _reviewLine(lines[index - 1]);
+      final titleLabel = _titleLabel.firstMatch(titleLine);
+      if (titleLabel == null) continue;
+      final title = titleLabel.group(1)!.trim();
+      if (title.isEmpty) continue;
+
+      final (dueAt, warnings) = _parseDeadline(deadline.group(1)!.trim());
+      final titleExcerpt = _prefix(
+        titleLine,
+        DocumentCandidateBatchCodec.maxEvidenceExcerptCharacters ~/ 2,
+      );
+      final deadlineExcerpt = _prefix(
+        deadlineLine,
+        DocumentCandidateBatchCodec.maxEvidenceExcerptCharacters -
+            titleExcerpt.runes.length -
+            1,
+      );
+      candidates.add(
+        DocumentScheduleCandidate(
+          candidateId: 'txt:${input.contentHash}:assignment:$index',
+          type: DocumentCandidateType.assignment,
+          title: _prefix(title, DocumentCandidateBatchCodec.maxTitleCharacters),
+          courseHint: const DocumentCourseHint(),
+          dueAt: dueAt,
+          allDay: false,
+          timezone: input.timezone,
+          confidence: DocumentCandidateConfidence(
+            overall: dueAt == null ? 0.5 : 1,
+            course: 0,
+            dateTime: dueAt == null ? 0 : 1,
+          ),
+          evidence: [
+            DocumentCandidateEvidence(
+              pageNumber: 1,
+              section: '課題',
+              excerpt: '$titleExcerpt\n$deadlineExcerpt',
+            ),
+          ],
+          warnings: warnings,
+          requiresUserConfirmation: true,
+        ),
+      );
+    }
+
+    return ScheduleCandidateBatch(
+      schemaVersion: DocumentCandidateBatchCodec.schemaVersion,
+      sourceId: input.sourceId,
+      contentHash: input.contentHash,
+      timezone: input.timezone,
+      candidates: List.unmodifiable(candidates),
+    );
+  }
+
+  static (DateTime?, List<DocumentCandidateWarning>) _parseDeadline(
+    String value,
+  ) {
+    final date =
+        _numericDate.firstMatch(value) ?? _japaneseDate.firstMatch(value);
+    if (date == null) {
+      return (
+        null,
+        _dateWithoutYear.hasMatch(value)
+            ? const [DocumentCandidateWarning.missingYear]
+            : const [DocumentCandidateWarning.missingDate],
+      );
+    }
+
+    final year = int.parse(date.namedGroup('year')!);
+    final month = int.parse(date.namedGroup('month')!);
+    final day = int.parse(date.namedGroup('day')!);
+    final civilDate = DateTime.utc(year, month, day);
+    if (year == 0 || civilDate.month != month || civilDate.day != day) {
+      return (null, const [DocumentCandidateWarning.missingDate]);
+    }
+
+    final time = _clockTime.firstMatch(value.substring(date.end));
+    if (time != null) {
+      final hour = int.parse(
+        time.namedGroup('hour') ?? time.namedGroup('japaneseHour')!,
+      );
+      final minute = int.parse(
+        time.namedGroup('minute') ?? time.namedGroup('japaneseMinute')!,
+      );
+      if (hour < 24 && minute < 60) {
+        return (
+          JapanTime.at(
+              year: year, month: month, day: day, hour: hour, minute: minute),
+          const [],
+        );
+      }
+    }
+
+    // The codec requires an unresolved-date warning when no due instant exists.
+    return (
+      null,
+      const [
+        DocumentCandidateWarning.missingTime,
+        DocumentCandidateWarning.missingDate,
+      ],
+    );
+  }
+
+  static String _reviewLine(String line) =>
+      line.replaceAll(_controlCharacters, ' ').trim();
+
+  static String _prefix(String value, int length) =>
+      String.fromCharCodes(value.runes.take(length)).trimRight();
 }
 
 /// Secret-free deterministic composition used by unit tests, local demo mode,

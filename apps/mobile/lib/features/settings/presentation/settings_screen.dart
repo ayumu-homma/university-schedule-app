@@ -247,7 +247,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             launchExternalUri: launchExternalUri,
             accountDeletionEnabled: session != null && !config.demoMode,
           ),
-          if (session != null)
+          if (session != null && !config.demoFirstUse)
             ListTile(
               leading: const Icon(Icons.logout),
               title: const Text('ログアウト'),

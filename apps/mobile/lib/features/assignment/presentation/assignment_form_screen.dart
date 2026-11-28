@@ -15,10 +15,11 @@ import '../../notification/presentation/ordinary_notification_permission_prompt.
 
 class AssignmentFormScreen extends ConsumerStatefulWidget {
   const AssignmentFormScreen(
-      {this.assignmentId, this.initialCourseId, super.key});
+      {this.assignmentId, this.initialCourseId, this.proposedDueAt, super.key});
 
   final String? assignmentId;
   final String? initialCourseId;
+  final DateTime? proposedDueAt;
 
   @override
   ConsumerState<AssignmentFormScreen> createState() =>
@@ -287,7 +288,11 @@ class _AssignmentFormScreenState extends ConsumerState<AssignmentFormScreen> {
     _initialized = true;
     _titleController.text = assignment?.title ?? '';
     _memoController.text = assignment?.description ?? '';
-    _dueAt = assignment?.dueAt ?? _dueAt;
+    _dueAt =
+        assignment == null ? _dueAt : widget.proposedDueAt ?? assignment.dueAt;
+    if (assignment != null && _dueAt != assignment.dueAt) {
+      _hasUnsavedChanges = true;
+    }
     _courseId = assignment?.courseId ?? _initialCourseId;
     _priority = assignment?.priority;
     _loadedVersion = assignment?.version;

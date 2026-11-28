@@ -51,7 +51,7 @@ void main() {
       },
     );
 
-    test('demo mode alone composes the deterministic fake gateway', () async {
+    test('demo mode reads selected text without a network client', () async {
       final container = ProviderContainer(
         overrides: [
           appConfigProvider.overrideWithValue(AppConfig.demoForTesting()),
@@ -67,10 +67,12 @@ void main() {
 
       expect(container.read(documentImportAvailableProvider), isTrue);
       final gateway = container.read(documentImportGatewayProvider);
-      expect(gateway, isA<FakeDocumentImportGateway>());
+      expect(gateway, isA<LocalTextDocumentImportGateway>());
 
       final first = await gateway.analyze(_fixtureFile());
       final replay = await gateway.analyze(_fixtureFile());
+      final revised =
+          await gateway.analyze(_fixtureFile(deadline: '2026/12/15 17:00'));
 
       expect(first.batch.sourceId, replay.batch.sourceId);
       expect(
@@ -79,7 +81,13 @@ void main() {
           replay.batch.candidates.map((candidate) => candidate.candidateId),
         ),
       );
-      expect(first.batch.candidates, hasLength(3));
+      final original = first.batch.candidates.single;
+      expect(original.title, '架空演習レポート');
+      expect(original.dueAt, DateTime.utc(2026, 12, 14, 8));
+      expect(revised.batch.sourceId, isNot(first.batch.sourceId));
+      expect(
+          revised.batch.candidates.single.dueAt, DateTime.utc(2026, 12, 15, 8));
+      expect(original.evidence.single.excerpt, contains('課題名：架空演習レポート'));
     });
 
     test('staging and release configurations reject demo composition', () {
@@ -103,8 +111,10 @@ void main() {
   });
 }
 
-DocumentSelectedFile _fixtureFile() {
-  final bytes = Uint8List.fromList(utf8.encode('deterministic demo fixture'));
+DocumentSelectedFile _fixtureFile({String deadline = '2026/12/14 17:00'}) {
+  final bytes = Uint8List.fromList(
+    utf8.encode('課題名：架空演習レポート\n提出期限：$deadline\n'),
+  );
   return DocumentSelectedFile.validate(
     extension: 'txt',
     declaredSize: bytes.length,

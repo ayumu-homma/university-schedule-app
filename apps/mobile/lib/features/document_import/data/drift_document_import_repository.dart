@@ -86,6 +86,20 @@ class DriftDocumentImportRepository
     await db.transaction(() async {
       cancellation?.throwIfCancelled();
       _requireOwner(ownerUserId);
+      final localText = gateway is LocalTextDocumentImportGateway;
+      if (localText) {
+        // The old demo fabricated candidates for selected files. A fresh
+        // analysis replaces those review rows while preserving registrations.
+        await (db.delete(db.documentCandidatesCache)
+              ..where((row) =>
+                  row.ownerUserId.equals(ownerUserId) &
+                  row.sourceId.equals(batch.sourceId) &
+                  row.candidateKey.like('${batch.sourceId}:%') &
+                  row.reviewState.isNotValue(
+                    DocumentCandidateReviewState.confirmed.wireName,
+                  )))
+            .go();
+      }
       await db.into(db.documentSourcesCache).insertOnConflictUpdate(
             local.DocumentSourcesCacheCompanion.insert(
               id: batch.sourceId,
@@ -128,6 +142,7 @@ class DriftDocumentImportRepository
                   remoteCandidateId: Value(remote?.id),
                   schemaVersion: batch.schemaVersion,
                   candidateType: candidate.type.wireName,
+                  isSelected: Value(!localText),
                   normalizedPayloadJson: jsonEncode(
                     documentCandidateToJson(
                       candidate,

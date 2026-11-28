@@ -39,9 +39,16 @@ enum _EventVisibilityChoice {
 }
 
 class EventFormScreen extends ConsumerStatefulWidget {
-  const EventFormScreen({this.eventId, super.key});
+  const EventFormScreen({
+    this.eventId,
+    this.initialWindow,
+    this.plannerContext,
+    super.key,
+  });
 
   final String? eventId;
+  final TimeWindow? initialWindow;
+  final ActiveScheduleContext? plannerContext;
 
   @override
   ConsumerState<EventFormScreen> createState() => _EventFormScreenState();
@@ -73,6 +80,11 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
       hour: now.hour + 1,
     );
     _endAt = _startAt.add(const Duration(hours: 1));
+    final initialWindow = widget.initialWindow;
+    if (initialWindow != null) {
+      _startAt = initialWindow.startAt;
+      _endAt = initialWindow.endAt;
+    }
   }
 
   @override
@@ -85,28 +97,30 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.plannerContext != null &&
+        !_canEdit(ref.watch(activeScheduleContextProvider))) {
+      return _scaffold(
+        '予定',
+        const Center(child: Text('予定を編集できません。閉じてから開き直してください。')),
+      );
+    }
     final asyncState = ref.watch(demoAppControllerProvider);
     return asyncState.when(
       data: (state) {
         final event = _eventById(state.events, widget.eventId);
         if (widget.eventId != null && event == null) {
-          return const MvpScaffold(
-            title: '予定を編集',
-            selectedIndex: 3,
-            showQuickAdd: false,
-            child: Center(child: Text('予定が見つかりません')),
+          return _scaffold(
+            '予定を編集',
+            const Center(child: Text('予定が見つかりません')),
           );
         }
         _initialize(event);
         return UnsavedChangesGuard(
           hasUnsavedChanges: _hasUnsavedChanges,
           isSaving: _saving,
-          child: MvpScaffold(
-            title: event == null ? '予定を作成' : '予定を編集',
-            selectedIndex: 3,
-            showQuickAdd: false,
-            onBeforeNavigate: _confirmNavigation,
-            child: Form(
+          child: _scaffold(
+            event == null ? '予定を作成' : '予定を編集',
+            Form(
               key: _formKey,
               onChanged: _markDirty,
               child: ListView(
@@ -212,20 +226,44 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
           ),
         );
       },
-      loading: () => const MvpScaffold(
-        title: '予定',
-        selectedIndex: 3,
-        showQuickAdd: false,
-        child: Center(child: CircularProgressIndicator()),
+      loading: () => _scaffold(
+        '予定',
+        const Center(child: CircularProgressIndicator()),
       ),
-      error: (error, stackTrace) => MvpScaffold(
-        title: '予定',
-        selectedIndex: 3,
-        showQuickAdd: false,
-        child: Center(child: Text('読み込みに失敗しました: $error')),
+      error: (error, stackTrace) => _scaffold(
+        '予定',
+        Center(child: Text('読み込みに失敗しました: $error')),
       ),
     );
   }
+
+  Widget _scaffold(String title, Widget content) {
+    if (widget.plannerContext != null) {
+      return Scaffold(
+        appBar: AppBar(title: Text(title)),
+        body: SafeArea(child: content),
+      );
+    }
+    return MvpScaffold(
+      title: title,
+      selectedIndex: 3,
+      showQuickAdd: false,
+      onBeforeNavigate: _confirmNavigation,
+      child: content,
+    );
+  }
+
+  bool _canEdit(ActiveScheduleContext? active) {
+    final expected = widget.plannerContext;
+    return expected == null ||
+        (active?.ownerUserId == expected.ownerUserId &&
+            active?.termId == expected.termId &&
+            active?.primaryCalendarId == expected.primaryCalendarId);
+  }
+
+  bool get _canSave =>
+      widget.plannerContext == null ||
+      _canEdit(ref.read(activeScheduleContextProvider));
 
   void _initialize(ScheduleEvent? event) {
     if (_initialized) return;
@@ -279,6 +317,7 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
   }
 
   Future<void> _save(ScheduleEvent? event) async {
+    if (!_canSave) return;
     if (!_formKey.currentState!.validate()) return;
     if (!_endAt.isAfter(_startAt)) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -304,15 +343,14 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
             .read(demoAppControllerProvider.notifier)
             .updateEvent(event.id, _loadedVersion!, input);
       }
-      if (event == null && mounted) {
+      if (event == null && mounted && _canSave) {
         await offerPostRegistrationNotificationPermissionPrompt(
           context,
           ref,
         );
       }
-      if (mounted) {
-        setState(() => _hasUnsavedChanges = false);
-        context.go('/calendar');
+      if (mounted && _canSave) {
+        _finish();
       }
     } catch (error) {
       _showOperationError(error, action: '保存');
@@ -339,20 +377,30 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
         ],
       ),
     );
-    if (confirmed != true || !mounted) return;
+    if (confirmed != true || !mounted || !_canSave) {
+      return;
+    }
     setState(() => _saving = true);
     try {
       await ref
           .read(demoAppControllerProvider.notifier)
           .deleteEvent(event.id, _loadedVersion!);
-      if (mounted) {
-        setState(() => _hasUnsavedChanges = false);
-        context.go('/calendar');
+      if (mounted && _canSave) {
+        _finish();
       }
     } catch (error) {
       _showOperationError(error, action: '削除');
     } finally {
       if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  void _finish() {
+    setState(() => _hasUnsavedChanges = false);
+    if (widget.plannerContext != null) {
+      Navigator.of(context).pop();
+    } else {
+      context.go('/calendar');
     }
   }
 

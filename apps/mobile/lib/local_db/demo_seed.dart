@@ -8,7 +8,7 @@ class DriftDemoSeeder {
 
   final AppDatabase db;
 
-  Future<void> seed() async {
+  Future<void> seed({bool includeSampleSchedule = true}) async {
     await db.batch((batch) {
       batch.insertAll(
           db.universities,
@@ -79,75 +79,6 @@ class DriftDemoSeeder {
         mode: InsertMode.insertOrIgnore,
       );
       batch.insertAll(
-        db.userCourses,
-        [
-          for (final course in DemoData.userCourses)
-            UserCoursesCompanion.insert(
-              id: course.id,
-              ownerUserId: course.ownerUserId,
-              termId: course.termId,
-              sourceTemplateId: Value(course.sourceTemplateId),
-              title: course.title,
-              normalizedTitle: course.normalizedTitle,
-              instructorName: Value(course.instructorName),
-              normalizedInstructorName: Value(course.normalizedInstructorName),
-              dayOfWeek: Value(course.dayOfWeek),
-              periodNo: Value(course.periodNo),
-              room: Value(course.room),
-              color: Value(course.color),
-              visibilityLevel: Value(course.visibilityLevel.wireName),
-            ),
-        ],
-        mode: InsertMode.insertOrIgnore,
-      );
-      batch.insertAll(
-        db.assignments,
-        [
-          for (final assignment in DemoData.assignments)
-            AssignmentsCompanion.insert(
-              id: assignment.id,
-              ownerUserId: assignment.ownerUserId,
-              courseId: Value(assignment.courseId),
-              title: assignment.title,
-              description: Value(assignment.description),
-              submissionUrl: Value(assignment.submissionUrl),
-              dueAt: assignment.dueAt,
-              visibilityLevel: Value(assignment.visibilityLevel.wireName),
-            ),
-        ],
-        mode: InsertMode.insertOrIgnore,
-      );
-      batch.insertAll(
-        db.assignmentUserStates,
-        [
-          for (final assignment in DemoData.assignments)
-            AssignmentUserStatesCompanion.insert(
-              assignmentId: assignment.id,
-              userId: assignment.ownerUserId,
-              status: const Value('notStarted'),
-            ),
-        ],
-        mode: InsertMode.insertOrIgnore,
-      );
-      batch.insertAll(
-        db.exams,
-        [
-          for (final exam in DemoData.exams)
-            ExamsCompanion.insert(
-              id: exam.id,
-              ownerUserId: exam.ownerUserId,
-              courseId: Value(exam.courseId),
-              title: exam.title,
-              startAt: exam.startAt,
-              endAt: exam.endAt,
-              room: Value(exam.room),
-              scope: Value(exam.scope),
-              visibilityLevel: Value(exam.visibilityLevel.wireName),
-            ),
-        ],
-        mode: InsertMode.insertOrIgnore,
-      );
-      batch.insertAll(
           db.calendars,
           [
             CalendarsCompanion.insert(
@@ -158,30 +89,103 @@ class DriftDemoSeeder {
             ),
           ],
           mode: InsertMode.insertOrIgnore);
-      batch.insertAll(
-        db.events,
-        [
-          for (final event in DemoData.events)
-            EventsCompanion.insert(
-              id: event.id,
-              ownerUserId: event.ownerUserId,
-              calendarId: event.calendarId,
-              groupId: Value(event.groupId),
-              title: event.title,
-              kind: event.kind.name,
-              startAt: event.startAt,
-              endAt: event.endAt,
-              location: Value(event.location),
-              description: Value(event.description),
-              rrule: Value(_encodeRecurrenceRule(event.recurrenceRule)),
-              timezone: Value(event.timezone),
-              visibilityLevel:
-                  Value(event.visibilityLevel?.wireName ?? 'PRIVATE'),
-            ),
-        ],
-        mode: InsertMode.insertOrIgnore,
-      );
+      if (includeSampleSchedule) _seedSampleSchedule(batch);
     });
+  }
+
+  void _seedSampleSchedule(Batch batch) {
+    batch.insertAll(
+      db.userCourses,
+      [
+        for (final course in DemoData.userCourses)
+          UserCoursesCompanion.insert(
+            id: course.id,
+            ownerUserId: course.ownerUserId,
+            termId: course.termId,
+            sourceTemplateId: Value(course.sourceTemplateId),
+            title: course.title,
+            normalizedTitle: course.normalizedTitle,
+            instructorName: Value(course.instructorName),
+            normalizedInstructorName: Value(course.normalizedInstructorName),
+            dayOfWeek: Value(course.dayOfWeek),
+            periodNo: Value(course.periodNo),
+            room: Value(course.room),
+            color: Value(course.color),
+            visibilityLevel: Value(course.visibilityLevel.wireName),
+          ),
+      ],
+      mode: InsertMode.insertOrIgnore,
+    );
+    batch.insertAll(
+      db.assignments,
+      [
+        for (final assignment in DemoData.assignments)
+          AssignmentsCompanion.insert(
+            id: assignment.id,
+            ownerUserId: assignment.ownerUserId,
+            courseId: Value(assignment.courseId),
+            title: assignment.title,
+            description: Value(assignment.description),
+            submissionUrl: Value(assignment.submissionUrl),
+            dueAt: assignment.dueAt,
+            visibilityLevel: Value(assignment.visibilityLevel.wireName),
+          ),
+      ],
+      mode: InsertMode.insertOrIgnore,
+    );
+    batch.insertAll(
+      db.assignmentUserStates,
+      [
+        for (final assignment in DemoData.assignments)
+          AssignmentUserStatesCompanion.insert(
+            assignmentId: assignment.id,
+            userId: assignment.ownerUserId,
+            status: const Value('notStarted'),
+          ),
+      ],
+      mode: InsertMode.insertOrIgnore,
+    );
+    batch.insertAll(
+      db.exams,
+      [
+        for (final exam in DemoData.exams)
+          ExamsCompanion.insert(
+            id: exam.id,
+            ownerUserId: exam.ownerUserId,
+            courseId: Value(exam.courseId),
+            title: exam.title,
+            startAt: exam.startAt,
+            endAt: exam.endAt,
+            room: Value(exam.room),
+            scope: Value(exam.scope),
+            visibilityLevel: Value(exam.visibilityLevel.wireName),
+          ),
+      ],
+      mode: InsertMode.insertOrIgnore,
+    );
+    batch.insertAll(
+      db.events,
+      [
+        for (final event in DemoData.events)
+          EventsCompanion.insert(
+            id: event.id,
+            ownerUserId: event.ownerUserId,
+            calendarId: event.calendarId,
+            groupId: Value(event.groupId),
+            title: event.title,
+            kind: event.kind.name,
+            startAt: event.startAt,
+            endAt: event.endAt,
+            location: Value(event.location),
+            description: Value(event.description),
+            rrule: Value(_encodeRecurrenceRule(event.recurrenceRule)),
+            timezone: Value(event.timezone),
+            visibilityLevel:
+                Value(event.visibilityLevel?.wireName ?? 'PRIVATE'),
+          ),
+      ],
+      mode: InsertMode.insertOrIgnore,
+    );
   }
 
   String? _encodeRecurrenceRule(RecurrenceRule? rule) {

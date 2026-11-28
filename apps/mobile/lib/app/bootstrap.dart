@@ -14,10 +14,12 @@ import '../core/native/sqlite_identity_handshake.dart';
 import '../core/storage/storage_database.dart';
 import '../core/storage/storage_preparation.dart';
 import '../core/sync/schedule_sync_deadline_http_client.dart';
+import '../features/auth/application/auth_providers.dart';
 import '../features/timetable/data/local_schedule_repository.dart';
 import '../local_db/app_database.dart';
 import '../local_db/app_database_provider.dart';
 import 'app.dart';
+import 'demo_first_use.dart';
 
 Future<void> bootstrap() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -113,27 +115,44 @@ Future<void> bootstrap() async {
     }
   }
 
-  runApp(
-    ProviderScope(
-      overrides: [
-        appConfigProvider.overrideWithValue(config),
-        storageRegionProvider.overrideWithValue(region),
-        appDatabaseProvider.overrideWithValue(database),
-        appDatabasePathProvider.overrideWithValue(preparedStorage.databasePath),
-        supabaseClientProvider.overrideWithValue(client),
-        secureAuthLocalStorageProvider.overrideWithValue(
-          secureAuthLocalStorage,
+  final DemoFirstUseStore? firstUseStore;
+  try {
+    final store = config.demoFirstUse ? DemoFirstUseStore(database) : null;
+    firstUseStore = store != null && await store.load() == null ? store : null;
+  } on Object {
+    await database.close();
+    runApp(const _BootstrapFailureApp(reason: 'database_unavailable'));
+    return;
+  }
+
+  final app = ProviderScope(
+    overrides: [
+      appConfigProvider.overrideWithValue(config),
+      storageRegionProvider.overrideWithValue(region),
+      appDatabaseProvider.overrideWithValue(database),
+      appDatabasePathProvider.overrideWithValue(preparedStorage.databasePath),
+      supabaseClientProvider.overrideWithValue(client),
+      secureAuthLocalStorageProvider.overrideWithValue(
+        secureAuthLocalStorage,
+      ),
+      if (config.demoFirstUse)
+        activeScheduleContextProvider.overrideWith(
+          (ref) => ref.watch(currentAuthSessionProvider)?.userId == demoUserId
+              ? demoScheduleContext
+              : null,
+        )
+      else if (config.demoMode) ...[
+        activeScheduleContextProvider.overrideWithValue(
+          demoScheduleContext,
         ),
-        if (config.demoMode) ...[
-          activeScheduleContextProvider.overrideWithValue(
-            demoScheduleContext,
-          ),
-          demoScheduleDataEnabledProvider.overrideWithValue(true),
-        ],
+        demoScheduleDataEnabledProvider.overrideWithValue(true),
       ],
-      child: const UniversityScheduleApp(),
-    ),
+    ],
+    child: const UniversityScheduleApp(),
   );
+  runApp(firstUseStore == null
+      ? app
+      : DemoFirstUseApp(store: firstUseStore, app: app));
 }
 
 class _BootstrapFailureApp extends StatelessWidget {

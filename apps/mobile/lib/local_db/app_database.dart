@@ -13,7 +13,7 @@ part 'daos/app_daos.dart';
 
 const scheduleSyncCompletionRemoteApplied = 'remote_applied';
 const scheduleSyncCompletionServerWins = 'server_wins';
-const appDatabaseCurrentSchemaVersion = 19;
+const appDatabaseCurrentSchemaVersion = 20;
 
 @DriftDatabase(
   tables: [
@@ -32,6 +32,8 @@ const appDatabaseCurrentSchemaVersion = 19;
     UserCourses,
     Assignments,
     AssignmentUserStates,
+    DemoInstallChoices,
+    StudyPlanDrafts,
     Exams,
     Calendars,
     Events,
@@ -242,6 +244,8 @@ class AppDatabase extends _$AppDatabase {
         'local_notification_settings',
         'event_exceptions',
         'events',
+        'study_plan_drafts',
+        'demo_install_choices',
         'assignments',
         'exams',
         'user_courses',
@@ -420,6 +424,15 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 19 && to >= 19) {
             await _migrateToV19(m);
+          }
+          if (from < 20 && to >= 20) {
+            await _createTableIfMissing(
+                m, 'study_plan_drafts', studyPlanDrafts);
+            await _createTableIfMissing(
+              m,
+              'demo_install_choices',
+              demoInstallChoices,
+            );
           }
         },
         beforeOpen: (details) async {

@@ -92,9 +92,149 @@ void main() {
       ),
     );
   });
+
+  group('local assignment extraction', () {
+    const extractor = GuardedDocumentScheduleExtractor(
+      LocalTextAssignmentExtractor(),
+    );
+
+    Future<ScheduleCandidateBatch> extractText(String text) {
+      return extractor.extract(
+        _input(
+            mediaType: DocumentMediaType.plainText, pageCount: 1, text: text),
+      );
+    }
+
+    test('uses each explicit JST date and quotes the relevant source',
+        () async {
+      const firstText = '課題名：計算量レポート\r\n提出期限：2026/6/5 00:30 JST';
+      final first = (await extractText(firstText)).candidates.single;
+      final changed = (await extractText(
+        '課題名：計算量レポート\n提出期限：2026-06-06 00:30',
+      ))
+          .candidates
+          .single;
+      final leapDay = (await extractText(
+        '課題：数値計算\n締切：2028年2月29日23時59分',
+      ))
+          .candidates
+          .single;
+
+      expect(first.title, '計算量レポート');
+      expect(first.type, DocumentCandidateType.assignment);
+      expect(first.dueAt, DateTime.utc(2026, 6, 4, 15, 30));
+      expect(changed.dueAt, DateTime.utc(2026, 6, 5, 15, 30));
+      expect(leapDay.dueAt, DateTime.utc(2028, 2, 29, 14, 59));
+      expect(first.warnings, isEmpty);
+      expect(first.requiresUserConfirmation, isTrue);
+      expect(first.evidence.single.pageNumber, 1);
+      expect(
+        first.evidence.single.excerpt,
+        '課題名：計算量レポート\n提出期限：2026/6/5 00:30 JST',
+      );
+    });
+
+    test('keeps uncertain and impossible deadlines reviewable', () async {
+      final cases = <String, DocumentCandidateWarning>{
+        '6/5 10:30': DocumentCandidateWarning.missingYear,
+        '2026/02/29 10:30': DocumentCandidateWarning.missingDate,
+        '2026/04/31 10:30': DocumentCandidateWarning.missingDate,
+        '2026/6-05 10:30': DocumentCandidateWarning.missingDate,
+        '放課後': DocumentCandidateWarning.missingDate,
+        '': DocumentCandidateWarning.missingDate,
+        '2026/6/5': DocumentCandidateWarning.missingTime,
+        '2026/6/5 24:00': DocumentCandidateWarning.missingTime,
+        '2026/6/5 10:60': DocumentCandidateWarning.missingTime,
+        '2026/6/5 10:30 UTC': DocumentCandidateWarning.missingTime,
+        '2026/6/5 10:30 または 12:00': DocumentCandidateWarning.missingTime,
+      };
+      for (final entry in cases.entries) {
+        final candidate =
+            (await extractText('課題: 日付確認\n締切: ${entry.key}')).candidates.single;
+
+        expect(candidate.dueAt, isNull, reason: entry.key);
+        expect(candidate.allDay, isFalse, reason: entry.key);
+        expect(candidate.warnings, contains(entry.value), reason: entry.key);
+        expect(candidate.requiresUserConfirmation, isTrue, reason: entry.key);
+        expect(
+          candidate.evidence.single.excerpt,
+          contains('締切: ${entry.key}'.trimRight()),
+        );
+      }
+    });
+
+    test('ignores unrelated blocks and keeps deterministic IDs for repeats',
+        () async {
+      const text = '試験: 抜き出さない\n締切: 2026/6/5 10:30\n'
+          '課題: セクションをまたがない\n\n締切: 2026/6/5 10:30\n'
+          '課題: 単独の見出し\n他の欄: その他\n締切: 2026/6/5 10:30\n'
+          'https://example.edu/notes\n'
+          '課題: 演習\n締切: 2026/6/5 10:30\n'
+          '課題: 演習\n締切: 2026/6/5 10:30';
+
+      final first = await extractText(text);
+      final repeated = await extractText(text);
+      final ids = first.candidates.map((candidate) => candidate.candidateId);
+
+      expect(
+          first.candidates.map((candidate) => candidate.title), ['演習', '演習']);
+      expect(ids.toSet(), hasLength(2));
+      expect(
+          ids, repeated.candidates.map((candidate) => candidate.candidateId));
+      expect(
+        first.candidates.every((candidate) => candidate.submissionUrl == null),
+        isTrue,
+      );
+      expect((await extractText('課題について説明します。')).candidates, isEmpty);
+    });
+
+    test('bounds candidate count, title and source excerpts', () async {
+      final longTitle = List.filled(500, '𠮷').join();
+      final text =
+          List.filled(30, '課題: $longTitle\n締切: 2026/6/5 10:30').join('\n');
+      final batch = await extractText(text);
+      final first = batch.candidates.first;
+
+      expect(batch.candidates,
+          hasLength(DocumentCandidateBatchCodec.maxCandidates));
+      expect(
+        first.title.runes,
+        hasLength(DocumentCandidateBatchCodec.maxTitleCharacters),
+      );
+      expect(
+        first.evidence.single.excerpt.runes.length,
+        lessThanOrEqualTo(
+            DocumentCandidateBatchCodec.maxEvidenceExcerptCharacters),
+      );
+      expect(first.evidence.single.excerpt, contains('締切: 2026/6/5 10:30'));
+    });
+
+    test('accepts only a single page of bounded plain text', () async {
+      const local = LocalTextAssignmentExtractor();
+      await expectLater(
+        local.extract(_input(pageCount: 1)),
+        throwsA(isA<DocumentCandidateValidationException>()),
+      );
+      await expectLater(
+        local.extract(
+            _input(mediaType: DocumentMediaType.plainText, pageCount: 2)),
+        throwsA(isA<DocumentCandidateValidationException>()),
+      );
+      await expectLater(
+        extractText(
+          List.filled(
+            GuardedDocumentScheduleExtractor.maxTextCharacters + 1,
+            'a',
+          ).join(),
+        ),
+        throwsA(isA<DocumentCandidateValidationException>()),
+      );
+    });
+  });
 }
 
 SanitizedDocumentInput _input({
+  DocumentMediaType mediaType = DocumentMediaType.pdf,
   String contentHash =
       'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
   int byteLength = 2048,
@@ -105,7 +245,7 @@ SanitizedDocumentInput _input({
   return SanitizedDocumentInput(
     sourceId: 'source-synthetic-1',
     contentHash: contentHash,
-    mediaType: DocumentMediaType.pdf,
+    mediaType: mediaType,
     byteLength: byteLength,
     pageCount: pageCount,
     sanitizedText: text,

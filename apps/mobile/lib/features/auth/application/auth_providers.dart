@@ -10,7 +10,11 @@ import '../../notification/application/notification_device_registration_provider
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
   final config = ref.watch(appConfigProvider);
   if (config.demoMode) {
-    final repository = FakeAuthRepository();
+    final repository = FakeAuthRepository(
+      initialSession: config.demoFirstUse
+          ? const AppAuthSession(userId: 'demo-user')
+          : null,
+    );
     ref.onDispose(repository.dispose);
     return repository;
   }

@@ -18,6 +18,7 @@ class AppConfig {
   const AppConfig._({
     required this.environment,
     required this.demoMode,
+    required this.demoFirstUse,
     required this.supabaseUrl,
     required this.supabasePublishableKey,
     required this.stagingSupabaseProjectRef,
@@ -45,6 +46,7 @@ class AppConfig {
         'APP_DEMO_MODE',
         defaultValue: false,
       ),
+      demoFirstUse: const bool.fromEnvironment('APP_DEMO_FIRST_USE'),
       supabaseUrl: const String.fromEnvironment('SUPABASE_URL'),
       supabasePublishableKey: publishableKey,
       legacySupabaseAnonKey: legacyAnonKey,
@@ -91,6 +93,7 @@ class AppConfig {
   factory AppConfig.validated({
     required String environment,
     required bool demoMode,
+    bool demoFirstUse = false,
     String supabaseUrl = '',
     String supabasePublishableKey = '',
     String legacySupabaseAnonKey = '',
@@ -109,6 +112,10 @@ class AppConfig {
     String nativeAppFlavor = '',
     bool requireNativeFlavorBinding = false,
   }) {
+    if (demoFirstUse && !demoMode) {
+      throw const AppConfigException(
+          'APP_DEMO_FIRST_USE requires APP_DEMO_MODE.');
+    }
     final parsedEnvironment = _parseEnvironment(environment);
     final normalizedPublishableKey = supabasePublishableKey.trim();
     final normalizedLegacyKey = legacySupabaseAnonKey.trim();
@@ -311,6 +318,7 @@ class AppConfig {
     return AppConfig._(
       environment: parsedEnvironment,
       demoMode: demoMode,
+      demoFirstUse: demoFirstUse,
       supabaseUrl: supabaseUri,
       supabasePublishableKey: clientKey,
       stagingSupabaseProjectRef: normalizedStagingProjectRef,
@@ -333,6 +341,7 @@ class AppConfig {
 
   final AppEnvironment environment;
   final bool demoMode;
+  final bool demoFirstUse;
   final Uri? supabaseUrl;
   final String supabasePublishableKey;
   final String stagingSupabaseProjectRef;

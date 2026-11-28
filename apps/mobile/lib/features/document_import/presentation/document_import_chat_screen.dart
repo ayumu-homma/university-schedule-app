@@ -8,6 +8,7 @@ import '../../../core/config/app_config_provider.dart';
 import '../../../shared/widgets/app_status_badge.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/responsive_content.dart';
+import '../../timetable/application/demo_app_controller.dart';
 import '../application/document_import_controller.dart';
 import '../domain/document_import_models.dart';
 
@@ -19,6 +20,10 @@ class DocumentImportChatScreen extends ConsumerWidget {
     final asyncState = ref.watch(documentImportControllerProvider);
     final available = ref.watch(documentImportAvailableProvider);
     final demoMode = ref.watch(appConfigProvider).demoMode;
+    final existingAssignments = demoMode
+        ? ref.watch(demoAppControllerProvider).valueOrNull?.assignments ??
+            const <Assignment>[]
+        : const <Assignment>[];
     final courses =
         ref.watch(documentImportCourseOptionsProvider).valueOrNull ??
             const <DocumentCourseOption>[];
@@ -60,11 +65,13 @@ class DocumentImportChatScreen extends ConsumerWidget {
               ),
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
               children: [
-                const _ChatBubble(
+                _ChatBubble(
                   assistant: true,
                   child: Text(
-                    'PDF・画像・テキストから課題と試験の候補を探します。'
-                    '予定へ登録するのは、あなたが確認した候補だけです。',
+                    demoMode
+                        ? '端末内でTXTを読み、課題候補を探します。確認した候補だけを登録します。'
+                        : 'PDF・画像・テキストから課題と試験の候補を探します。'
+                            '予定へ登録するのは、あなたが確認した候補だけです。',
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -81,6 +88,7 @@ class DocumentImportChatScreen extends ConsumerWidget {
                     const SizedBox(height: 16),
                     _ProgressMessage(
                       phase: state.phase,
+                      demoMode: demoMode,
                       onCancel:
                           state.phase == DocumentImportUiPhase.uploading ||
                                   state.phase == DocumentImportUiPhase.analyzing
@@ -90,13 +98,17 @@ class DocumentImportChatScreen extends ConsumerWidget {
                   ],
                   if (state.errorCategory != null) ...[
                     const SizedBox(height: 16),
-                    _ErrorMessage(category: state.errorCategory!),
+                    _ErrorMessage(
+                      category: state.errorCategory!,
+                      demoMode: demoMode,
+                    ),
                   ],
                   if (state.batch != null) ...[
                     const SizedBox(height: 20),
-                    const _ChatBubble(
+                    _ChatBubble(
                       assistant: false,
-                      child: Text('この資料から課題と試験を探して'),
+                      child:
+                          Text(demoMode ? 'このTXTから課題を探す' : 'この資料から課題と試験を探して'),
                     ),
                     const SizedBox(height: 12),
                     _ResultHeader(
@@ -115,6 +127,7 @@ class DocumentImportChatScreen extends ConsumerWidget {
                         review: state.batch!.candidates[index],
                         busy: state.isBusy,
                         courses: courses,
+                        existingAssignments: existingAssignments,
                         onSelected: (selected) => controller.setSelected(
                           state.batch!.candidates[index].localId,
                           selected,
@@ -265,7 +278,7 @@ class _UploadActions extends StatelessWidget {
               ),
             ),
             icon: const Icon(Icons.upload_file),
-            label: const Text('PDF・画像・テキストを選ぶ'),
+            label: Text(demoMode ? 'TXTファイルを選ぶ' : 'PDF・画像・テキストを選ぶ'),
           ),
           if (demoMode) ...[
             const SizedBox(height: 8),
@@ -278,7 +291,9 @@ class _UploadActions extends StatelessWidget {
           ],
           const SizedBox(height: 8),
           Text(
-            '対応: PDF / PNG / JPEG / TXT（最大10 MB）',
+            demoMode
+                ? 'UTF-8のTXT。「課題名」と「提出期限」を行ごとに記載してください。'
+                : '対応: PDF / PNG / JPEG / TXT（最大10 MB）',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: colors.onPrimaryContainer,
                 ),
@@ -290,9 +305,14 @@ class _UploadActions extends StatelessWidget {
 }
 
 class _ProgressMessage extends StatelessWidget {
-  const _ProgressMessage({required this.phase, this.onCancel});
+  const _ProgressMessage({
+    required this.phase,
+    required this.demoMode,
+    this.onCancel,
+  });
 
   final DocumentImportUiPhase phase;
+  final bool demoMode;
   final VoidCallback? onCancel;
 
   @override
@@ -300,7 +320,8 @@ class _ProgressMessage extends StatelessWidget {
     final message = switch (phase) {
       DocumentImportUiPhase.picking => '資料を選択しています…',
       DocumentImportUiPhase.uploading => '非公開領域へアップロードしています…',
-      DocumentImportUiPhase.analyzing => '課題と試験の候補を解析しています…',
+      DocumentImportUiPhase.analyzing =>
+        demoMode ? 'TXTから課題候補を探しています…' : '課題と試験の候補を解析しています…',
       DocumentImportUiPhase.confirming => '選択した候補を登録しています…',
       DocumentImportUiPhase.retrying => '未完了の処理を再試行しています…',
       _ => '処理しています…',
@@ -457,6 +478,7 @@ class _CandidateCard extends StatelessWidget {
     required this.review,
     required this.busy,
     required this.courses,
+    required this.existingAssignments,
     required this.onSelected,
     required this.onExclude,
     required this.onRestore,
@@ -468,6 +490,7 @@ class _CandidateCard extends StatelessWidget {
   final DocumentCandidateReview review;
   final bool busy;
   final List<DocumentCourseOption> courses;
+  final List<Assignment> existingAssignments;
   final ValueChanged<bool> onSelected;
   final VoidCallback onExclude;
   final VoidCallback onRestore;
@@ -480,6 +503,18 @@ class _CandidateCard extends StatelessWidget {
         review.reviewState == DocumentCandidateReviewState.excluded;
     final confirmed =
         review.reviewState == DocumentCandidateReviewState.confirmed;
+    final sameTitle = !excluded &&
+            !confirmed &&
+            candidate.type == DocumentCandidateType.assignment
+        ? existingAssignments
+            .where((assignment) => assignment.title == candidate.title)
+            .toList(growable: false)
+        : const <Assignment>[];
+    final existing = sameTitle.length == 1 &&
+            candidate.dueAt != null &&
+            !sameTitle.single.dueAt.isAtSameMomentAs(candidate.dueAt!)
+        ? sameTitle.single
+        : null;
     final courseName = review.courseId == null
         ? candidate.courseHint.name ?? '授業未紐付け'
         : courses
@@ -503,8 +538,9 @@ class _CandidateCard extends StatelessWidget {
                     Checkbox(
                       key: Key('candidate-select-$index'),
                       value: review.isSelected,
-                      onChanged:
-                          busy ? null : (value) => onSelected(value ?? false),
+                      onChanged: busy || review.needsLocalTextDeadline
+                          ? null
+                          : (value) => onSelected(value ?? false),
                       semanticLabel: '${candidate.title}を登録対象にする',
                     ),
                   Expanded(
@@ -562,6 +598,21 @@ class _CandidateCard extends StatelessWidget {
                 icon: Icons.schedule_outlined,
                 text: _dateLabel(candidate),
               ),
+              if (existing != null) ...[
+                const _MetadataLine(
+                  icon: Icons.assignment_late_outlined,
+                  text: '同じ名前の課題が登録されています。',
+                ),
+                TextButton(
+                  onPressed: busy
+                      ? null
+                      : () => context.push<void>(
+                            '/assignment/${Uri.encodeComponent(existing.id)}/edit',
+                            extra: candidate.dueAt,
+                          ),
+                  child: const Text('この期限で既存の課題を編集'),
+                ),
+              ],
               if (candidate.location != null)
                 _MetadataLine(
                   icon: Icons.place_outlined,
@@ -976,9 +1027,10 @@ class _FeatureUnavailableCard extends StatelessWidget {
 }
 
 class _ErrorMessage extends StatelessWidget {
-  const _ErrorMessage({required this.category});
+  const _ErrorMessage({required this.category, required this.demoMode});
 
   final DocumentImportErrorCategory category;
+  final bool demoMode;
 
   @override
   Widget build(BuildContext context) {
@@ -988,7 +1040,10 @@ class _ErrorMessage extends StatelessWidget {
         color: Theme.of(context).colorScheme.errorContainer,
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: Text(_errorLabel(category)),
+          child: Text(demoMode &&
+                  category == DocumentImportErrorCategory.unsupportedType
+              ? 'UTF-8のTXTファイルを選んでください。'
+              : _errorLabel(category)),
         ),
       ),
     );

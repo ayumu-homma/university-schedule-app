@@ -84,7 +84,9 @@ final documentImportAvailableProvider = Provider<bool>((ref) {
 });
 
 final documentFilePickerProvider = Provider<DocumentFilePicker>((ref) {
-  return const PlatformDocumentFilePicker();
+  return PlatformDocumentFilePicker(
+    textOnly: ref.watch(appConfigProvider).demoMode,
+  );
 });
 
 final documentImportCourseOptionsProvider =
@@ -107,7 +109,7 @@ final documentImportGatewayProvider = Provider<DocumentImportGateway>((ref) {
   final config = ref.watch(appConfigProvider);
   final ownerUserId = ref.watch(documentImportOwnerIdProvider);
   if (config.demoMode) {
-    return FakeDocumentImportGateway(
+    return LocalTextDocumentImportGateway(
       ownerUserId: ownerUserId ?? 'signed-out-demo',
     );
   }
@@ -198,7 +200,10 @@ class DocumentImportController extends AsyncNotifier<DocumentImportViewState> {
     if (!config.demoMode || _current.isBusy) return;
     final bytes = Uint8List.fromList(
       utf8.encode(
-        '合成授業資料。課題2件と試験1件を含むポートフォリオ用fixture。',
+        '課題名：架空ゼミの観察レポート\n'
+        '提出期限：2026/12/14 17:00\n\n'
+        '課題名：架空ゼミの発表メモ\n'
+        '提出期限：未定\n',
       ),
     );
     await analyzeFile(
@@ -217,7 +222,9 @@ class DocumentImportController extends AsyncNotifier<DocumentImportViewState> {
     final cancellation = DocumentImportCancellation();
     _activeCancellation = cancellation;
     state = AsyncData(current.copyWith(
-      phase: DocumentImportUiPhase.uploading,
+      phase: ref.read(appConfigProvider).demoMode
+          ? DocumentImportUiPhase.analyzing
+          : DocumentImportUiPhase.uploading,
       clearError: true,
       confirmedCount: 0,
       failedCount: 0,
@@ -277,7 +284,11 @@ class DocumentImportController extends AsyncNotifier<DocumentImportViewState> {
 
   Future<void> setSelected(String candidateLocalId, bool selected) async {
     final review = _candidate(candidateLocalId);
-    if (review == null || _current.isBusy) return;
+    if (review == null ||
+        _current.isBusy ||
+        (selected && review.needsLocalTextDeadline)) {
+      return;
+    }
     await _update(
       review,
       DocumentCandidateEdit(
@@ -293,7 +304,8 @@ class DocumentImportController extends AsyncNotifier<DocumentImportViewState> {
     if (batch == null || _current.isBusy) return;
     for (final review in batch.candidates.where(
       (candidate) =>
-          candidate.reviewState == DocumentCandidateReviewState.needsReview,
+          candidate.reviewState == DocumentCandidateReviewState.needsReview &&
+          (!selected || !candidate.needsLocalTextDeadline),
     )) {
       await _update(
         review,

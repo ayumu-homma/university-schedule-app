@@ -364,6 +364,30 @@ class Assignments extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
+class DemoInstallChoices extends Table {
+  TextColumn get ownerUserId => text().named('owner_user_id')();
+  BoolColumn get includeSampleSchedule => boolean()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {ownerUserId};
+}
+
+class StudyPlanDrafts extends Table {
+  TextColumn get ownerUserId => text().named('owner_user_id')();
+  TextColumn get termId => text()();
+  TextColumn get assignmentId => text()();
+  IntColumn get dayKey => integer()();
+  IntColumn get remainingMinutes => integer().nullable()();
+  IntColumn get minimumMinutes => integer().nullable()();
+  IntColumn get startMinute => integer()();
+  IntColumn get endMinute => integer()();
+  IntColumn get recency => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey =>
+      {ownerUserId, termId, assignmentId, dayKey};
+}
+
 class AssignmentUserStates extends Table {
   TextColumn get assignmentId => text().named('assignment_id')();
   TextColumn get userId => text().named('user_id')();

@@ -45,9 +45,11 @@ flutter build apk --flavor staging --debug `
 
 起動後は合成メール（例：`demo@example.test`）を入力し「メールで続ける」でデモに入ります。local/demoではfake Authを使用し、メール送信や外部ログインは行いません。
 
+アカウント入力なしの初回起動を試すには、ビルド時に `--dart-define=APP_DEMO_FIRST_USE=true` を加えます。「見本を試す」か「自分の時間割を作る」を選びます。[初回起動・TXT・再計画の追試](docs/LOCAL_DEMO_FIRST_USE.md)
+
 ## 実装と検証
 
-今回の試験対象ソースは `7aa44bb2ba9463f4a76ea0a27d905e18d9adef57` です。[架空データで追試する手順](docs/LOCAL_ACCEPTANCE_WALKTHROUGH.md)に、クリーン取得からのビルド、Androidデモの操作、画面ごとの合格条件をまとめています。[Pixel 7aの実測](docs/LOCAL_ACCEPTANCE_WALKTHROUGH.md#google-pixel-7a実機android-16--api-36の実測)には、先行版と配布候補の予約・到着時刻を掲載しています。
+初回導線を追加する前の試験対象ソースは `7aa44bb2ba9463f4a76ea0a27d905e18d9adef57` です。[架空データで追試する手順](docs/LOCAL_ACCEPTANCE_WALKTHROUGH.md)に、クリーン取得からのビルド、Androidデモの操作、画面ごとの合格条件をまとめています。[Pixel 7aの実測](docs/LOCAL_ACCEPTANCE_WALKTHROUGH.md#google-pixel-7a実機android-16--api-36の実測)には、その2版の予約・到着時刻を掲載しています。
 
 [今回の検証と再現コマンド](docs/TESTING.md)を参照してください。既存の通常unit/widgetスイート、共通domain、Android JVM/Robolectric、管理画面、Edge、SQL/権限を層ごとに記録します。公開ソースのCIは[Actions](https://github.com/ayumu-homma/university-schedule-app/actions)で確認できます。コマンド成功から実機や全製品の受入を推測しません。
 
@@ -55,7 +57,7 @@ flutter build apk --flavor staging --debug `
 
 配布候補のローカルデモでは、Pixel 7aで通常の予約からTodayと授業詳細までを3回確認しました。同じソースの接続用ビルドでは、認証期限前後の冷起動4条件と、2台のエミュレーターで回線復帰順を逆にした競合解決を確認しました。試験ごとのAPKと結果は[検証記録](docs/TESTING.md)に記載しています。
 
-ホスト型Auth/SMTP/OAuth、実AI・FCM/APNs、iOS/macOS、production署名、本番運用とストア配信は未受入です。資料取り込みのデモでは合成候補を使います。GitHub Releaseはソースを掲載する方針です。
+ホスト型Auth/SMTP/OAuth、実AI・FCM/APNs、iOS/macOS、production署名、本番運用とストア配信は未受入です。ローカル版では、UTF-8のTXTから指定形式の課題候補を端末内で読み取れます。冒頭の画像は旧版の合成候補です。GitHub Releaseはソースを掲載する方針です。
 
 ## ソースの見どころ
 

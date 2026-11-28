@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:shared_domain/document_import_trusted.dart';
 import 'package:shared_domain/shared_domain.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -451,19 +453,51 @@ class SupabaseDocumentImportGateway implements DocumentImportGateway {
   }
 }
 
-/// Explicit secret-free composition for local demo, widget tests, and CI.
-class FakeDocumentImportGateway implements DocumentImportGateway {
+class LocalTextDocumentImportGateway extends _OfflineDocumentImportGateway {
+  LocalTextDocumentImportGateway({required super.ownerUserId})
+      : super(extractor: const LocalTextAssignmentExtractor());
+
+  @override
+  String _inputText(DocumentSelectedFile file) {
+    if (file.mediaType != DocumentMediaType.plainText) {
+      throw const DocumentImportFailure(
+          DocumentImportErrorCategory.unsupportedType);
+    }
+    try {
+      return utf8.decode(file.bytes, allowMalformed: false);
+    } on FormatException {
+      throw const DocumentImportFailure(
+          DocumentImportErrorCategory.corruptDocument);
+    }
+  }
+}
+
+/// Deterministic fixture adapter for tests that exercise review and persistence.
+class FakeDocumentImportGateway extends _OfflineDocumentImportGateway {
   FakeDocumentImportGateway({
+    required super.ownerUserId,
+    super.uuid,
+    super.extractor = const DeterministicDocumentScheduleExtractor(),
+  });
+
+  @override
+  String _inputText(DocumentSelectedFile file) =>
+      'Synthetic class document fixture for local demo.';
+}
+
+abstract class _OfflineDocumentImportGateway implements DocumentImportGateway {
+  _OfflineDocumentImportGateway({
     required this.ownerUserId,
     Uuid uuid = const Uuid(),
-    DocumentScheduleExtractor extractor =
-        const DeterministicDocumentScheduleExtractor(),
+    required DocumentScheduleExtractor extractor,
   })  : _uuid = uuid,
         _extractor = GuardedDocumentScheduleExtractor(extractor);
 
   final String ownerUserId;
   final Uuid _uuid;
   final DocumentScheduleExtractor _extractor;
+
+  String _inputText(DocumentSelectedFile file);
 
   @override
   bool get confirmsOnServer => false;
@@ -479,20 +513,24 @@ class FakeDocumentImportGateway implements DocumentImportGateway {
       Namespace.url.value,
       'document-demo-source\u0000$ownerUserId\u0000${file.contentHash}',
     );
-    onState?.call(DocumentImportState.uploading);
-    cancellation?.throwIfCancelled();
     onState?.call(DocumentImportState.analyzing);
-    final batch = await _extractor.extract(
-      SanitizedDocumentInput(
-        sourceId: sourceId,
-        contentHash: file.contentHash,
-        mediaType: file.mediaType,
-        byteLength: file.byteLength,
-        pageCount: 1,
-        sanitizedText: 'Synthetic class document fixture for local demo.',
-        uploadedAt: DateTime.utc(2026, 8, 10),
-      ),
-    );
+    late final ScheduleCandidateBatch batch;
+    try {
+      batch = await _extractor.extract(
+        SanitizedDocumentInput(
+          sourceId: sourceId,
+          contentHash: file.contentHash,
+          mediaType: file.mediaType,
+          byteLength: file.byteLength,
+          pageCount: 1,
+          sanitizedText: _inputText(file),
+          uploadedAt: DateTime.utc(2026, 8, 10),
+        ),
+      );
+    } on DocumentCandidateValidationException {
+      throw const DocumentImportFailure(
+          DocumentImportErrorCategory.invalidExtraction);
+    }
     cancellation?.throwIfCancelled();
     return DocumentAnalysisResult(
       batch: batch,
