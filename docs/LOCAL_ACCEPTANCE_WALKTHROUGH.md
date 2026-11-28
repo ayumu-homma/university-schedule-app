@@ -82,6 +82,14 @@ Debug版の「10秒後にテスト」はAndroid内のテスト通知を配送す
 
 通知のテスト配送と空きコマ計画の準備画面には、`staging` のDebugビルドを使いました。そのAPKのSHA-256は `faf38542c0cf027c05440965628cf4306f43fef0afd1fb4032da20a317da3907` です。提出・取消・再表示、資料候補、空きコマ計画の結果画面は、配布候補のProfile APKで確認しました。
 
+**週ウィジェットから授業詳細まで**。配布候補のProfile APKで、Androidホームの「ウィジェット」から週時間割を追加しました。月曜2限の科目を押すと、授業詳細に「アルゴリズムとデータ構造Ⅰ」と教室A101が表示されました。
+
+<img src="assets/local-acceptance/emulator_week_widget_release.png" width="360" alt="Androidホームの週時間割ウィジェット。月曜2限に科目の枠がある">
+
+<img src="assets/local-acceptance/emulator_week_widget_course_release.png" width="360" alt="ウィジェットから開いた配布候補の授業詳細。アルゴリズムとデータ構造Ⅰ、月曜2限、A101">
+
+**テンプレートと繰り返し**。火曜1限の空き枠から授業検索を開き、同じ架空大学の「Academic English」をコピーしました。火曜1限・B203が表示され、授業詳細にテンプレートからのコピーと表示されました。毎日14:00〜15:00の架空ルーティン3回のうち11月29日だけ予定名を変更すると、アプリを再起動しても11月28日・30日は元のままでした。
+
 **通知から教室まで**。試験時刻を11月30日（月）朝に設定します。通知の「Todayを確認」を選ぶと、Todayに次の授業が10:40〜12:10・A101と表示されます。授業カードを選ぶと、授業詳細にもA101が表示されます。
 
 <img src="assets/local-acceptance/emulator_morning_notice.png" width="360" alt="Androidの朝の確認テスト通知。右端にTodayを確認ボタン">
@@ -140,6 +148,22 @@ Debug版の「10秒後にテスト」はAndroid内のテスト通知を配送す
 <img src="assets/local-acceptance/pc_sharing_busy_only.png" width="360" alt="予定ありのみ。10時から11時に予定ありと表示">
 <img src="assets/local-acceptance/pc_sharing_title_only.png" width="360" alt="タイトルのみ。10時から11時の架空のゼミ予定と表示">
 <img src="assets/local-acceptance/pc_sharing_full.png" width="360" alt="詳細まで。架空のゼミ予定の下に合成教室B205と架空の実習準備を表示">
+
+### Androidエミュレーターでの共有と共通空きコマ
+
+接続用APK `443fff792481fe2ebeb8ad8cc4c5507e0aa84b0baea8d1cd8a90994ff893c7bb` とローカルSupabaseを使用しました。所有者が11月29日09:30〜10:15の架空予定の公開範囲を更新し、別アカウントで「共有」「友だち」から同じ友だちの時間割を開きました。詳細まで共有した後に非公開へ戻して開き直すと、表示は0件に戻りました。
+
+<img src="assets/local-acceptance/emulator_share_private.png" width="360" alt="Androidの閲覧者側。非公開のため共有予定は0件">
+
+<img src="assets/local-acceptance/emulator_share_busy_only.png" width="360" alt="Androidの閲覧者側。09時30分から10時15分の枠と予定ありだけが表示される">
+
+<img src="assets/local-acceptance/emulator_share_title_only.png" width="360" alt="Androidの閲覧者側。時間帯と架空の共同演習の名前が表示され、場所とメモは表示されない">
+
+<img src="assets/local-acceptance/emulator_share_full.png" width="360" alt="Androidの閲覧者側。架空の共同演習の時間帯、合成教室B205、架空の準備メモが表示される">
+
+同じ接続版で「共有」の「空きコマ」から、友だちを参加者に選んで11月29日の09:00〜11:00、最小30分で検索しました。09:30〜10:15を除いた09:00〜09:30と10:15〜11:00が候補に出ました。
+
+<img src="assets/local-acceptance/emulator_friend_availability.png" width="360" alt="Androidの共通空きコマ検索。候補は09時00分から09時30分と10時15分から11時00分">
 
 ## コードの確認順とコマンド
 
