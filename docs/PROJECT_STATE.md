@@ -1,5 +1,8 @@
 # Project state
 
+The Android 4×4 widget candidate reserves a separate line for the room when enabled and announces the Japanese weekday. The [Android 16 emulator procedure](LOCAL_ANDROID_OWNER_SHARING_NOTICE.md#44のセルで教室を読む) records the room change, cold restart, and title-only display.
+
+
 The candidate event form explains the selected sharing scope before save. The [Windows Flutter acceptance procedure](LOCAL_ANDROID_OWNER_SHARING_NOTICE.md#保存前に選んだ公開範囲の説明を確認する) records the narrow-layout checks and the two-account availability results.
 
 v1.1.0 is the academic UI source release following immutable v1.0.0. Today, readable timetable selection, assignment/exam navigation and shared responsive/accessibility behavior are implemented; final acceptance is recorded in TESTING. Public history begins at v1.0; historical development logs and private fixtures are not distributed. The mobile app is 1.1.0+2; shared_domain and admin retain their independent internal package version 0.1.0.

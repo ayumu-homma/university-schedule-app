@@ -308,3 +308,30 @@ supabase test db supabase/tests/group_availability.sql
 <img src="assets/local-acceptance/android-f15-widget-cold-detail.png" width="380" alt="Androidエミュレーター。再起動後に週ウィジェットの月曜2限を押すと同じ授業詳細でC207を表示">
 
 <img src="assets/local-acceptance/android-f15-widget-other-detail.png" width="380" alt="Androidエミュレーター。別の火曜1限を週ウィジェットから開くとAcademic EnglishとB203を表示">
+
+### 4×4のセルで教室を読む
+
+ソース `c33c5ae483d7d17525ed3627c9b8a0ab7c5fd45a` の署名候補APK（SHA-256 `2153ea03e1bdf7eac9f008653a4b2bc6a596355c4b59c015e2b0cb24e0df1ed3`）を、Android 16（API 36、x86_64）エミュレーターの通常ランチャーで確認しました。上の手順の f15 と、授業日の通知検収用の固定版 5c6 は、それぞれ別のAPKです。
+
+1. 「見本を試す」を選び、設定の「ウィジェット」で表示内容を「教室」にして初回更新します。Androidホームに4×4の週ウィジェットを追加します。月曜2限の長い授業名は1行で省略され、下の行にA101が表示されます。火曜1限にはB203が見えます。Androidが公開するアクセシビリティラベルには省略前の授業名、教室、曜日と時限が入ります。例は「アルゴリズムとデータ構造Ⅰ、A101、月曜2限」と「Academic English、B203、火曜1限」です。
+
+<img src="assets/local-acceptance/android-widget-room-baseline-widget.png" width="380" alt="Androidエミュレーターの4×4週ウィジェット。長い授業名の下に月曜2限はA101、火曜1限はB203">
+
+2. 月曜2限を押して詳細を開き、「授業を編集」でA101をC207に変えて「保存」し、Androidホームに戻ります。保存後の手動更新は0回です。保存タップから8.1秒後の最初の観測で、セルとアクセシビリティラベルがC207に変わりました。火曜1限のB203は同じでした。切り出したウィジェット領域で変わった556画素はすべて月曜2限の教室の文字部分に収まりました。
+3. アプリのプロセスを完全終了し、通常ランチャーで起動し直します。ホーム上のウィジェットの画素は更新直後と一致しました。月曜2限と火曜1限をそれぞれタップし、「授業詳細」でC207とB203を確認します。
+
+<img src="assets/local-acceptance/android-widget-room-cold-widget.png" width="380" alt="Androidエミュレーターの再起動後の4×4週ウィジェット。月曜2限はC207、火曜1限はB203">
+
+<img src="assets/local-acceptance/android-widget-room-cold-detail.png" width="380" alt="Androidエミュレーター。月曜2限を押して開いた授業詳細にC207と表示される">
+
+<img src="assets/local-acceptance/android-widget-room-other-detail.png" width="380" alt="Androidエミュレーター。火曜1限を押して開いた授業詳細にAcademic EnglishとB203が表示される">
+
+4. 設定の「ウィジェット」を「授業名のみ」に変え、手動更新します。画面と両セルのアクセシビリティラベルから教室が消え、月曜2限・火曜1限は引き続きラベルに含まれます。
+
+<img src="assets/local-acceptance/android-widget-room-title-only-widget.png" width="380" alt="Androidエミュレーターの授業名のみの表示。月曜2限と火曜1限に授業名が残り、教室は表示されない">
+
+ホスト側では `apps/mobile/android` から次を実行しました。週ウィジェットの3件（曜日・日本語の教室名、空きセル・表示切り替え、360 dpでの表示）と、既存のネイティブ境界の6件が成功しました。
+
+```powershell
+.\gradlew.bat :app:testStagingDebugUnitTest --tests "*WeeklyTimetableWidgetTest" --tests "*NativeScopeFenceTest"
+```
