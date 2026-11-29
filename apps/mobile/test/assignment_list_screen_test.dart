@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_domain/shared_domain.dart';
+import 'package:university_schedule_mobile/app/theme/app_theme.dart';
 import 'package:university_schedule_mobile/core/sync/sync_queue.dart';
 import 'package:university_schedule_mobile/core/time/app_clock.dart';
 import 'package:university_schedule_mobile/features/assignment/application/assignment_undo.dart';
@@ -48,6 +49,127 @@ void main() {
 
     expect(find.byType(FloatingActionButton), findsOneWidget);
     expect(find.byTooltip('追加'), findsOneWidget);
+  });
+
+  testWidgets('411 dpの拡大文字で追加と課題カードが重ならない', (tester) async {
+    const size = Size(411, 891);
+    await tester.binding.setSurfaceSize(size);
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final testNow = _jst(2026, 11, 29, 13, 46);
+    final controller = _TestDemoAppController(
+      initialState: _state(
+        now: testNow,
+        assignments: [
+          _assignment(
+            'sample-report',
+            '計算量レポート',
+            _jst(2026, 7, 3, 23, 59),
+            courseId: 'sample-course',
+          ),
+        ],
+        courses: [_course('sample-course', 'アルゴリズムとデータ構造Ⅰ', 'term')],
+      ).copyWith(
+        exams: [
+          Exam(
+            id: 'sample-exam',
+            ownerUserId: 'student',
+            title: '中間テスト',
+            startAt: _jst(2026, 7, 10, 10, 40),
+            endAt: _jst(2026, 7, 10, 11, 40),
+          ),
+        ],
+      ),
+    );
+    final router = GoRouter(
+      initialLocation: '/assignments',
+      routes: [
+        GoRoute(
+          path: '/assignments',
+          builder: (_, __) => const AssignmentListScreen(),
+        ),
+        GoRoute(
+          path: '/assignments/new',
+          builder: (_, __) => const Scaffold(body: Text('課題の作成先')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        appClockProvider.overrideWithValue(_FixedClock(testNow)),
+        demoAppControllerProvider.overrideWith(() => controller),
+      ],
+      child: MaterialApp.router(
+        theme: AppTheme.light(),
+        routerConfig: router,
+        builder: (context, child) {
+          const safePadding = EdgeInsets.only(top: 40, bottom: 48);
+          return MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              size: size,
+              padding: safePadding,
+              viewPadding: safePadding,
+              textScaler: const TextScaler.linear(2),
+            ),
+            child: child!,
+          );
+        },
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    final add = find.byTooltip('追加');
+    final list = find.byType(ListView);
+    final badge = find.text('期限切れ');
+    final submit = find.widgetWithText(OutlinedButton, '提出済みを記録');
+    final scroll = tester.state<ScrollableState>(find.byType(Scrollable).first);
+
+    bool overlapsList(String position) {
+      final addRect = tester.getRect(add);
+      final listRect = tester.getRect(list);
+      for (final control in [badge, submit]) {
+        if (control.evaluate().isNotEmpty) {
+          final visible = tester.getRect(control).intersect(listRect);
+          expect(addRect.overlaps(visible), isFalse, reason: position);
+        }
+      }
+      expect(add.hitTestable(), findsOneWidget, reason: position);
+      return addRect.overlaps(listRect);
+    }
+
+    final overlapAtStart = overlapsList('initial');
+    scroll.position.jumpTo(46);
+    await tester.pumpAndSettle();
+    final overlapAfterShortScroll = overlapsList('after a short scroll');
+    scroll.position.jumpTo(scroll.position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    final overlapAtEnd = overlapsList('end');
+    expect(overlapAtStart, isFalse, reason: 'initial list position');
+    expect(overlapAfterShortScroll, isFalse, reason: 'short scroll');
+    expect(overlapAtEnd, isFalse, reason: 'end of list');
+    expect(badge.hitTestable(), findsOneWidget);
+    expect(submit.hitTestable(), findsOneWidget);
+
+    await tester.tap(badge);
+    await tester.pumpAndSettle();
+    expect(find.text('進行中にする'), findsOneWidget);
+    router.routerDelegate.navigatorKey.currentState!.pop();
+    await tester.pumpAndSettle();
+
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(controller.submitCalls, 1);
+    await tester.tap(find.text('元に戻す'));
+    await tester.pumpAndSettle();
+    expect(controller.statusChanges, [AssignmentStatus.notStarted]);
+    await _ensureVisible(tester, submit);
+    expect(submit.hitTestable(), findsOneWidget);
+
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, '課題を追加'));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/assignments/new');
   });
 
   testWidgets('編集アクションは対象の課題名を読み上げる', (tester) async {

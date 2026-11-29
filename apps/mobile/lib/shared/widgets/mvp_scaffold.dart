@@ -36,6 +36,7 @@ class MvpScaffold extends StatelessWidget {
     this.actions = const [],
     this.onBeforeNavigate,
     this.showQuickAdd = true,
+    this.placeQuickAddInFooter = false,
     super.key,
   });
 
@@ -45,6 +46,7 @@ class MvpScaffold extends StatelessWidget {
   final List<Widget> actions;
   final Future<bool> Function()? onBeforeNavigate;
   final bool showQuickAdd;
+  final bool placeQuickAddInFooter;
 
   static const _destinationPaths = [
     '/',
@@ -99,6 +101,13 @@ class MvpScaffold extends StatelessWidget {
           selectedIcon: Icon(Icons.groups),
           label: '共有'),
     ];
+    final quickAdd = showQuickAdd
+        ? FloatingActionButton(
+            tooltip: '追加',
+            onPressed: () => _showQuickAdd(context),
+            child: const Icon(Icons.add),
+          )
+        : null;
     return Scaffold(
       appBar: AppBar(
         title: Text(title),
@@ -136,13 +145,9 @@ class MvpScaffold extends StatelessWidget {
               )
             : content,
       ),
-      floatingActionButton: showQuickAdd
-          ? FloatingActionButton(
-              tooltip: '追加',
-              onPressed: () => _showQuickAdd(context),
-              child: const Icon(Icons.add),
-            )
-          : null,
+      floatingActionButton: placeQuickAddInFooter ? null : quickAdd,
+      persistentFooterButtons:
+          placeQuickAddInFooter && quickAdd != null ? [quickAdd] : null,
       bottomNavigationBar: showRail
           ? null
           : NavigationBar(

@@ -329,6 +329,7 @@ class _AssignmentListContent extends StatelessWidget {
     return MvpScaffold(
       title: '課題・テスト',
       selectedIndex: 2,
+      placeQuickAddInFooter: MediaQuery.textScalerOf(context).scale(14) >= 21,
       actions: [
         IconButton(
           tooltip: '課題を追加',
