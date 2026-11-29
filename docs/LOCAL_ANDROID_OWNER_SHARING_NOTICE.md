@@ -268,3 +268,24 @@ supabase test db supabase/tests/group_availability.sql
 「予定に追加」で確認を開いても、SQLite内の予定ID・件名・開始と終了は変わりません。「戻る」で取り消しても全件が同じです。確認を開き直して「追加する」を押すと、候補の12:40〜13:50が非公開の作業予定1件として加わり、元からある予定のID・件名・開始と終了は保持されます。
 
 [試験ファイル](../apps/mobile/test/personal_study_plan_sheet_test.dart)にはカレンダー操作による再計算とSQLiteでの採用前後の照合を含めています。`apps/mobile` で `flutter test --no-pub test/personal_study_plan_sheet_test.dart` を実行します。Windows上のウィジェット試験2件が成功しました。
+
+### Androidエミュレーターで作業予定を取り消してから追加する
+
+ソース `0ab57e6406b20510788cbe1d34ef2cbd15563bcb` の候補APK `f15b18a8fd40a13f4d3b6c1e797f8203cca7182ce57eade6cff77401cf788e42` をAndroid 16（API 36、x86_64）エミュレーターの通常ランチャーから起動して確認しました。
+
+1. 「自分の時間割を作る」から、架空課題 `Plan Sample` の締切を13:50にします。同じ日の11:00〜13:00に架空の個人予定 `Plan Fixed Event` を登録します。カレンダーのリストは、個人予定と課題の2件です。実測日は2026年11月29日で、時刻は日本時間です。
+2. 課題の「詳細」→「空きコマ計画」で同じ日、開始10:35、残作業90分を指定します。最低25分で空きが10:35〜11:00の25分と13:00〜13:50の50分だと確認できます。最低30分に戻すと、割付50分・不足40分です。計画の終了欄は22:00ですが、候補は課題の締切13:50までです。
+
+<img src="assets/local-acceptance/android-f15-planner-two-open-windows.png" width="380" alt="Androidエミュレーター。残作業90分、最低25分で、10時35分から25分と13時から50分の空きが表示される">
+
+<img src="assets/local-acceptance/android-f15-planner-allocation.png" width="380" alt="Androidエミュレーター。最低30分に戻すと、13時から50分の割付と40分の不足が表示される">
+
+3. 「予定に追加」を押すと、13:00〜13:50を非公開で登録する確認が出ます。「戻る」を押してカレンダーを確認すると、元の個人予定と課題の2件のままです。
+
+<img src="assets/local-acceptance/android-f15-planner-confirm-unchanged.png" width="380" alt="Androidエミュレーター。13時から13時50分を非公開で登録する確認に、戻ると追加するが表示される">
+
+<img src="assets/local-acceptance/android-f15-planner-after-cancel.png" width="380" alt="Androidエミュレーター。戻るで取り消した後の一覧は2件で、作業予定は表示されない">
+
+4. 同じ候補で確認を開き直して「追加する」を1回押します。「作業：Plan Sample」が13:00〜13:50の1件だけ増えます。アプリのプロセスを完全終了し、通常ランチャーから開き直した後も3件で、元の個人予定11:00〜13:00と課題の表示13:50〜14:05は同じでした。
+
+<img src="assets/local-acceptance/android-f15-planner-after-cold.png" width="380" alt="Androidエミュレーターの再起動後。元の個人予定と課題の間に13時から13時50分の作業予定が1件表示される">
