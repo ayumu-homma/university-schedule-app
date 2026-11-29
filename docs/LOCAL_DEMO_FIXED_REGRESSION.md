@@ -288,4 +288,6 @@ flutter test --no-pub test/mvp_scaffold_phase41_test.dart `
 flutter test --no-pub test/assignment_list_screen_test.dart
 ```
 
-Windows Flutterの関連39件が成功し、対象3ファイルの静的解析に指摘はありません。上の実物Pixel結果は修正前の候補 `5ff3f917` の記録です。修正後のAndroid端末での表示は未実測です。
+Windows Flutterの関連39件が成功し、ローカル回帰147ファイルで885件成功、既存スキップ3件でした。対象3ファイルの静的解析に指摘はありません。接続試験は別工程です。
+
+修正後のソースは `fcc48ef046cdfecfea43db3901a57ff7a4fc369b`、署名候補APKのSHA-256は `a8c5b02c4fc0427de5541add240511223999a2b0c6d07d30215565577ff4c134` です。[READMEのStaging手順](../README.md#検証した候補をクリーン取得から再現する)でこのソースを取得し、ビルドに `--split-debug-info <リポジトリ外の出力先>` を追加します。上の実物Pixel結果は修正前の候補 `5ff3f917` の記録です。修正後のAndroid端末での表示は未実測です。
