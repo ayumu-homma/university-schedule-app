@@ -49,7 +49,7 @@ flutter build apk --flavor staging --debug `
 
 見本PDFの候補・原文照合と、別PDFを選んだ後のレビュー再開は、使用したソースとともに[資料取り込みの追試](docs/LOCAL_DEMO_SAMPLE_PDF.md)に記録しています。
 
-[Android通常入口の再検証](docs/LOCAL_DEMO_FIXED_REGRESSION.md)では、「今日」、提出・取消、時間割とホームウィジェット、空きコマ計画を、操作ごとに記載した版で再現できます。
+[Android通常入口の再検証](docs/LOCAL_DEMO_FIXED_REGRESSION.md)では、「今日」、提出・取消、時間割とホームウィジェット、空きコマ計画を、操作ごとに記載した版で再現できます。 [カレンダーの締切と作業時間の比較](docs/LOCAL_DEMO_FIXED_REGRESSION.md#カレンダーで締切と作業時間を読む)では、日付境界と表示の違いをWindows Flutterの画像で確認できます。
 
 ### 検証した候補をクリーン取得から再現する
 

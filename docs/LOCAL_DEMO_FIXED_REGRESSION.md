@@ -387,3 +387,39 @@ Windows Flutterの関連39件が成功し、ローカル回帰147ファイルで
    <img src="assets/local-acceptance/physical-pixel6pro-student-flow-source.png" width="380" alt="実物Pixelの再起動後の課題詳細。同じ架空課題の締切が11月29日19時50分">
 
 端末の文字・表示設定を操作せず、投入した架空TXTをDownloadsからゴミ箱に移してホームへ戻しました。15:46:55 JSTに貸出を返却し、稼働0、無料枠49分から40分、超過0分、追加0円を確認しました。
+
+## カレンダーで締切と作業時間を読む
+
+WindowsのFlutterで、製品のカレンダー画面を同じ架空データ・411×950 dp・標準文字で比較しました。変更前は上の実機試験と同じソース `fcc48ef046cdfecfea43db3901a57ff7a4fc369b`、変更後は `e62c19c269cbd6d8f7c5d06df568425cf4489f65` です。日付の試験は日本時間のテスト用時計を使います。
+
+1. 11月29日17:00、カレンダーの「リスト」を開きます。変更前の「資料確認の架空レポート」は19:50から20:05までの予定に見えていました。変更後は「締切 19:50」と表示されます。作業予定は19:00〜19:50、授業は18:00〜18:50・A101のままです。
+
+   <img src="assets/local-acceptance/windows-calendar-deadline-before-list.png" width="380" alt="変更前のWindows Flutterリスト。架空レポートの締切が19時50分から20時05分までの時間帯で表示される">
+
+   <img src="assets/local-acceptance/windows-calendar-deadline-after-list.png" width="380" alt="変更後のWindows Flutterリスト。課題は締切19時50分、作業予定は19時から19時50分、授業は18時から18時50分とA101">
+
+2. 同じ日の「日」を開くと「夜の架空レポート」が「締切 23:59」で表示され、11月30日0:00の課題は表示されません。
+
+   <img src="assets/local-acceptance/windows-calendar-deadline-after-previous-day.png" width="380" alt="変更後のWindows Flutterの11月29日の日表示。夜の架空レポートの締切23時59分が残っている">
+
+3. テスト用時計を11月30日0:00にした状態でカレンダーを開き、「日」を選びます。変更前は11月29日23:59の課題が翌日の表示にも含まれました。変更後は前日の課題が消え、翌日の「締切 0:00」と「締切 11月30日（時刻指定なし）」が表示されます。23:50〜0:10の通常予定は両日に残ります。
+
+   <img src="assets/local-acceptance/windows-calendar-deadline-before-next-day.png" width="380" alt="変更前のWindows Flutterの11月30日の日表示。11月29日23時59分の締切が翌日0時14分まで続くように表示される">
+
+   <img src="assets/local-acceptance/windows-calendar-deadline-after-next-day.png" width="380" alt="変更後のWindows Flutterの11月30日の日表示。前日の締切はなく、日をまたぐ予定、0時締切、時刻指定なしの締切の3件がある">
+
+変更後のソースをクリーンに取得し、Flutter 3.44.4／Dart 3.12.2で次を実行します。出力先の `build/calendar-deadline-symbols` はローカル作業用です。
+
+```powershell
+git switch --detach e62c19c269cbd6d8f7c5d06df568425cf4489f65
+cd apps/mobile
+flutter pub get --enforce-lockfile
+dart run build_runner build --delete-conflicting-outputs
+flutter analyze --no-pub
+flutter test --no-pub test/calendar_screen_test.dart
+flutter build apk --no-pub --flavor staging --profile --target-platform android-arm64,android-x64 --split-debug-info build/calendar-deadline-symbols --dart-define=APP_ENV=local --dart-define=APP_DEMO_MODE=true --dart-define=APP_DEMO_FIRST_USE=true --dart-define=APP_DEEP_LINK_SCHEME=unischedule-staging
+```
+
+Windowsの通常ルーターをホームから開き、ディスク上の架空SQLiteを閉じて開き直し、下部の「カレンダー」→「日」を11月29日と30日の各テスト用時計で操作しました。締切19:50、作業予定19:00〜19:50、23:59と翌日0:00の所属日、時刻指定なし、日をまたぐ通常予定を確認しました。静的解析に指摘はなく、共有ドメインの既存カレンダー試験は3件通過しました。ローカルのモバイル試験は886件通過・既存スキップ3件です。同じコマンドに含まれた接続用24ファイルの失敗26件は、接続試験の環境を構成していない実行で発生しました。
+
+署名候補のAPK SHA-256は `03dcdbd925035ebaa1ba467cab6bd05e3a92383eeb9fb277abf712d9b187e1e4` です。署名v2、ARM64／x86_64、`Uni Schedule (Staging)` の通常ランチャー定義を確認しました。画像はWindows Flutterの実測です。上の旧版 `a8c5b02c…` の実物Pixel試験に対応する新候補の操作は、Androidでは未測定です。
