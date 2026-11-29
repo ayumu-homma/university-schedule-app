@@ -335,3 +335,22 @@ supabase test db supabase/tests/group_availability.sql
 ```powershell
 .\gradlew.bat :app:testStagingDebugUnitTest --tests "*WeeklyTimetableWidgetTest" --tests "*NativeScopeFenceTest"
 ```
+
+## 予定を取り消して共通の空きコマを戻す
+
+ソース `dec07f3253c3340ee81f480899c8ac7fc86209c2` のWindows Flutterで、通常の予定作成・編集画面とグループの共通空き時間検索を操作しました。架空の学生A・Bは専用ローカルSupabaseの別々の認証セッションを使いました。実測日は2026年11月29日、日本時間です。
+
+1. 同じグループにA・Bを入れ、Bの共有範囲を「予定ありのみ」にします。Aの個人予定を09:40〜10:00、Bの共有予定を09:30〜10:15、Bの架空授業を08:20〜09:00と11:00〜11:30に設定します。Aは「グループ詳細」→「メンバーの共通空き時間を検索」で2人を対象にします。08:20〜11:30（開始500分・終了690分）・必要時間30分で検索すると、09:00〜09:30と10:15〜11:00が表示されます。
+2. Bは個人予定の作成画面で10:15〜11:00を指定し、架空の予定名・場所・メモを入力して「予定ありのみ」で保存します。同期キューからサーバーへ反映された後、Aが同じ条件で検索し直すと09:00〜09:30だけが残ります。Aの画面と取得した検索・一覧データに、Bが入力した予定名・場所・メモはありませんでした。
+
+<img src="assets/local-acceptance/windows-group-roundtrip-b-busy-form.png" width="420" alt="Windows FlutterのBの作成画面。10時15分から11時の予定を予定ありのみに設定する">
+
+<img src="assets/local-acceptance/windows-group-roundtrip-a-busy.png" width="420" alt="Windows FlutterのAの検索結果。Bの保存後は9時から9時30分だけ表示される">
+
+3. Bがカレンダーの「日」を選び、同じ予定の「この予定を削除」→「削除」を押します。保存と削除のそれぞれで、アプリの同期キューを処理しサーバーで1件ずつ反映されたことを確認しました。実測ではWindows Flutterの試験から製品の同期処理を呼び出しました。
+
+<img src="assets/local-acceptance/windows-group-roundtrip-b-cancel.png" width="420" alt="Windows FlutterのBの通常編集画面。予定の削除を確認し、同期キューに保存されると表示">
+
+4. Aが同じ条件で再検索すると10:15〜11:00が戻り、09:00〜09:30も同じままです。元の授業2件、授業時刻2件と既存予定2件のサーバー保存値を前後で照合し、変化なしを確認しました。取り消した予定の有効行は0件で、削除済みの行は1件です。
+
+<img src="assets/local-acceptance/windows-group-roundtrip-a-restored.png" width="420" alt="Windows FlutterのAの検索結果。削除と同期の後は9時から9時30分と10時15分から11時が表示される">
