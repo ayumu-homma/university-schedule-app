@@ -8,6 +8,8 @@
     <string name="weekday_wednesday">水</string>
     <string name="weekday_thursday">木</string>
     <string name="weekday_friday">金</string>
+    <string name="widget_slot_label">%1$s曜%2$d限</string>
+    <string name="widget_empty_slot_label">%1$sに授業を追加</string>
     <string name="period_one">1限</string>
     <string name="period_two">2限</string>
     <string name="period_three">3限</string>

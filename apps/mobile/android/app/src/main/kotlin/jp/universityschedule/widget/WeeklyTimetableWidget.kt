@@ -296,6 +296,13 @@ class WeeklyTimetableWidget : AppWidgetProvider() {
             R.id.widget_day_4,
             R.id.widget_day_5,
         )
+        private val weekdayNameIds = intArrayOf(
+            R.string.weekday_monday,
+            R.string.weekday_tuesday,
+            R.string.weekday_wednesday,
+            R.string.weekday_thursday,
+            R.string.weekday_friday,
+        )
         private val periodHeaderIds = intArrayOf(
             R.id.widget_period_1,
             R.id.widget_period_2,
@@ -400,7 +407,7 @@ class WeeklyTimetableWidget : AppWidgetProvider() {
             )
         }
 
-        private fun renderSnapshot(
+        internal fun renderSnapshot(
             context: Context,
             views: RemoteViews,
             snapshot: TimetableSnapshot,
@@ -445,11 +452,16 @@ class WeeklyTimetableWidget : AppWidgetProvider() {
                     val periodNo = periodIndex + 1
                     val viewId = cellIds[periodIndex][weekdayIndex]
                     val cell = snapshot.cells[weekday to periodNo]
+                    val slot = context.getString(
+                        R.string.widget_slot_label,
+                        context.getString(weekdayNameIds[weekdayIndex]),
+                        periodNo,
+                    )
+                    views.removeAllViews(viewId)
                     if (cell == null) {
-                        views.setTextViewText(viewId, "")
                         views.setContentDescription(
                             viewId,
-                            "${weekday}曜${periodNo}限に授業を追加",
+                            context.getString(R.string.widget_empty_slot_label, slot),
                         )
                         views.setInt(
                             viewId,
@@ -465,19 +477,18 @@ class WeeklyTimetableWidget : AppWidgetProvider() {
                             ),
                         )
                     } else {
-                        val text = if (cell.room == null) {
-                            cell.title
+                        val layout = if (cell.room == null) {
+                            R.layout.weekly_timetable_title
                         } else {
-                            "${cell.title}\n${cell.room}"
+                            R.layout.weekly_timetable_title_and_room
                         }
-                        views.setTextViewText(viewId, text)
+                        val content = RemoteViews(context.packageName, layout)
+                        content.setTextViewText(R.id.widget_course_title, cell.title)
+                        cell.room?.let { content.setTextViewText(R.id.widget_course_room, it) }
+                        views.addView(viewId, content)
                         views.setContentDescription(
                             viewId,
-                            if (cell.room == null) {
-                                "${cell.title}、${weekday}曜${periodNo}限"
-                            } else {
-                                "${cell.title}、${cell.room}、${weekday}曜${periodNo}限"
-                            },
+                            listOfNotNull(cell.title, cell.room, slot).joinToString("、"),
                         )
                         views.setInt(
                             viewId,
