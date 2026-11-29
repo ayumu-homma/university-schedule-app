@@ -157,3 +157,22 @@ OS最大文字で「テスト」を1回押した画面です。見出しでは�
 <img src="assets/local-acceptance/android-2153-today-reverted-cold.png" width="380" alt="Androidエミュレーター。取消後の再起動でTodayの締切が3件に戻り、Due Before Classの10時、Evening Reportの17時が表示される">
 
 時計を使ったエミュレーター試験です。授業日の自然なOS通知は、固定配布版 `5c6c25b0…` の物理端末試験で確認する項目です。
+
+## Androidで空きコマの消失・復元と採用を確認する
+
+ソース `dec07f3253c3340ee81f480899c8ac7fc86209c2`、署名候補APKのSHA-256は `b9c344c80254cc0ef7df4b906bd4da99c5c2c416db5317a2e36a2e9e5c950ea9` です。Android 16（API 36、x86_64）エミュレーターの通常ランチャーから試しました。実測日は2026年11月29日、日本時間です。
+
+1. 「自分の時間割を作る」から課題 `Plan Sample` を17:50締切で登録します。同じ日に、固定の個人予定 `Plan Fixed Event` を15:00〜17:00で保存します。カレンダーのリスト表示は課題と個人予定の2件です。
+2. 課題の「詳細」→「空きコマ計画」で開始14:35、残作業90分を指定します。最低枠を25分にすると、14:35〜15:00と17:00〜17:50の2枠が表示されます。最低30分に戻すと17:00〜17:50だけが残り、割付50分・不足40分です。計画の終了欄は22:00で、候補は課題締切の17:50までです。
+
+<img src="assets/local-acceptance/android-b9c3-planner-two-open-windows.png" width="380" alt="Androidエミュレーター。最低枠25分の確認用設定で14時35分からの25分と17時からの50分が見える">
+
+3. 「別の予定を追加」で17:00〜17:50に `Study Slot Block` を保存します。空きコマ計画に戻ると、割付0分・不足90分になります。「この日の個人予定を編集」でその予定を開き、「この予定を削除」→「削除」。元の17:00〜17:50が候補に戻り、割付50分・不足40分を再表示します。
+
+<img src="assets/local-acceptance/android-b9c3-planner-blocked-allocation.png" width="380" alt="Androidエミュレーター。17時からの50分を個人予定で埋めると割付0分・不足90分">
+
+<img src="assets/local-acceptance/android-b9c3-planner-restored-allocation.png" width="380" alt="Androidエミュレーター。個人予定を削除すると17時からの50分が戻り、不足40分">
+
+4. 「予定に追加」の確認で「戻る」を押した後、カレンダーは初期の2件のままです。同じ枠を選び直して「追加する」を1回押すと、非公開の作業予定 `作業：Plan Sample` が17:00〜17:50に1件増えます。完全終了後に通常ランチャーから起動しても3件で、元の固定予定は15:00〜17:00、課題の締切は17:50です。カレンダー上では課題の期限が17:50〜18:05の行として表示されます。
+
+<img src="assets/local-acceptance/android-b9c3-planner-after-cold.png" width="380" alt="Androidエミュレーターの再起動後。元の固定予定と課題の間に17時から17時50分の作業予定が1件ある">
