@@ -289,3 +289,22 @@ supabase test db supabase/tests/group_availability.sql
 4. 同じ候補で確認を開き直して「追加する」を1回押します。「作業：Plan Sample」が13:00〜13:50の1件だけ増えます。アプリのプロセスを完全終了し、通常ランチャーから開き直した後も3件で、元の個人予定11:00〜13:00と課題の表示13:50〜14:05は同じでした。
 
 <img src="assets/local-acceptance/android-f15-planner-after-cold.png" width="380" alt="Androidエミュレーターの再起動後。元の個人予定と課題の間に13時から13時50分の作業予定が1件表示される">
+
+## Androidの週ウィジェットから変更後の教室を確認する
+
+ソース `0ab57e6406b20510788cbe1d34ef2cbd15563bcb` の候補APK `f15b18a8fd40a13f4d3b6c1e797f8203cca7182ce57eade6cff77401cf788e42` をAndroid 16（API 36、x86_64）エミュレーターで使いました。初期仕様の[ウィジェットの表示項目](university_schedule_app_spec_v0.4.md#134-表示項目)では、セル内の教室は任意です。
+
+1. 通常ランチャーから「見本を試す」を選びます。アプリの「設定」→「ウィジェット」→「教室」→「Androidウィジェットを更新」と進みます。Androidホームを長押しし、Widgetsから `Uni Schedule (Staging)` の4×4「月曜から金曜までの時間割」を追加します。
+2. 月曜2限のセルから授業詳細を開くと、「アルゴリズムとデータ構造Ⅰ」の教室はA101です。「授業を編集」で教室をC207に変更し、「保存」を押してAndroidホームに戻ります。
+
+<img src="assets/local-acceptance/android-f15-widget-baseline-detail.png" width="380" alt="Androidエミュレーター。変更前にウィジェットから開いた月曜2限の授業詳細で教室A101を表示">
+
+3. 保存タップの4.6秒後にホームへ戻り、最初に読み取れた8.3秒後のセルの読み上げラベルはC207でした。教室変更後に手動更新は押していません。4×4のセルでは長い授業名が省略され、教室は見えません。ウィジェット部分の画素は変更前・変更後・再起動後で一致しました。C207を確認するには月曜2限の枠をタップします。
+
+<img src="assets/local-acceptance/android-f15-widget-cold-widget.png" width="380" alt="Androidエミュレーターの週ウィジェット。月曜2限と火曜1限に授業の枠があり、長い授業名は省略表示">
+
+4. アプリのプロセスを完全終了して通常ランチャーから開き直します。ホームの週ウィジェットから月曜2限を開くとC207、火曜1限の「Academic English」を開くとB203です。火曜1限の読み上げラベルもB203のままでした。
+
+<img src="assets/local-acceptance/android-f15-widget-cold-detail.png" width="380" alt="Androidエミュレーター。再起動後に週ウィジェットの月曜2限を押すと同じ授業詳細でC207を表示">
+
+<img src="assets/local-acceptance/android-f15-widget-other-detail.png" width="380" alt="Androidエミュレーター。別の火曜1限を週ウィジェットから開くとAcademic EnglishとB203を表示">
