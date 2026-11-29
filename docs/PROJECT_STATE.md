@@ -1,5 +1,7 @@
 # Project state
 
+The document import candidate shows extraction warnings through review. After registration, the card retains the confirmed date and source excerpt. See the [Android verification](LOCAL_DEMO_SAMPLE_PDF.md#登録後の候補カードで確定済みの締切を読む).
+
 The Android 4×4 widget candidate reserves a separate line for the room when enabled and announces the Japanese weekday. The [Android 16 emulator procedure](LOCAL_ANDROID_OWNER_SHARING_NOTICE.md#44のセルで教室を読む) records the room change, cold restart, and title-only display.
 
 
