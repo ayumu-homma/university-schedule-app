@@ -53,6 +53,22 @@ READMEの依存取得とDrift生成のあと、`apps/mobile`で以下を実行�
 flutter test --no-pub --concurrency=1 test/today_home_navigation_test.dart test/today_offline_restart_test.dart test/assignment_list_screen_test.dart test/timetable_screen_test.dart test/personal_study_plan_sheet_test.dart
 ```
 
+## 朝アラームの設定・予約・Today遷移のホスト試験
+
+署名候補 `a8c5b02c…` と同じソース `fcc48ef046cdfecfea43db3901a57ff7a4fc369b` で、Flutter 28件とAndroid JVM 20件を確認しました。固定配布版 `5c6c25b0…` と比較し、検査対象の通知設定、朝アラーム、受信処理、AndroidManifestとTodayへのディープリンクのソースは一致しました。
+
+Flutterでは初期のオフ、保存、権限を求める前の説明、曜日・Asia/Tokyoの次回計算、起動時の通知リンクからTodayへの遷移を検証しました。JVMでは朝アラームの次回計算・所有者別設定・再起動時の再予約に加え、一般のローカル通知の発行と重複防止を検証しました。
+
+`apps/mobile` と、その下の `android` で順に実行します。
+
+```powershell
+flutter test --no-pub --concurrency=1 test/morning_alarm_schedule_test.dart test/morning_alarm_platform_test.dart test/morning_alarm_controller_test.dart test/deep_link_test.dart test/notification_settings_screen_test.dart
+cd android
+.\gradlew.bat --offline --no-daemon --max-workers=2 :app:testStagingDebugUnitTest --tests '*MorningAlarmReceiverTest' --tests '*MorningAlarmPreferencesTest' --tests '*MorningAlarmOccurrenceCalculatorTest' --tests '*LocalNotificationDeliveryTest'
+```
+
+固定配布APKの自然な授業日朝通知は実物Pixelで0/3です。上の試験には端末のOS通知到着やタップの実測は含まれません。
+
 ## テスト一覧の見出しと文字サイズ
 
 この節の実装は `2880a3991b018954bb32f419311f77149c23a99c`、staging Profile APKのSHA-256は `5c6c25b0d8b85bb1bbbbefd4ca53ebdc26cc080ab29f6ce00e1bd8b917c7e4e3`。上の通常入口の記録は前版 `2ddcd91f…` の実測です。
