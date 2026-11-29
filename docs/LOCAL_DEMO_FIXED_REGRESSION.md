@@ -420,6 +420,6 @@ flutter test --no-pub test/calendar_screen_test.dart
 flutter build apk --no-pub --flavor staging --profile --target-platform android-arm64,android-x64 --split-debug-info build/calendar-deadline-symbols --dart-define=APP_ENV=local --dart-define=APP_DEMO_MODE=true --dart-define=APP_DEMO_FIRST_USE=true --dart-define=APP_DEEP_LINK_SCHEME=unischedule-staging
 ```
 
-Windowsの通常ルーターをホームから開き、ディスク上の架空SQLiteを閉じて開き直し、下部の「カレンダー」→「日」を11月29日と30日の各テスト用時計で操作しました。締切19:50、作業予定19:00〜19:50、23:59と翌日0:00の所属日、時刻指定なし、日をまたぐ通常予定を確認しました。静的解析に指摘はなく、共有ドメインの既存カレンダー試験は3件通過しました。ローカルのモバイル試験は886件通過・既存スキップ3件です。同じコマンドに含まれた接続用24ファイルの失敗26件は、接続試験の環境を構成していない実行で発生しました。
+Windowsの通常ルーターをホームから開き、ディスク上の架空SQLiteを閉じて開き直し、下部の「カレンダー」→「日」を11月29日と30日の各テスト用時計で操作しました。締切19:50、作業予定19:00〜19:50、23:59と翌日0:00の所属日、時刻指定なし、日をまたぐ通常予定を確認しました。静的解析に指摘はなく、共有ドメインの既存カレンダー試験は3件通過しました。リポジトリ直下で `python scripts/run_flutter_local_tests.py` を実行し、ローカル試験147ファイルで886件通過・既存スキップ3件でした。接続専用の24ファイルは別工程です。GitHubからクリーンに取得し直した作業ツリーのカレンダー試験も10件通過しました。
 
 署名候補のAPK SHA-256は `03dcdbd925035ebaa1ba467cab6bd05e3a92383eeb9fb277abf712d9b187e1e4` です。署名v2、ARM64／x86_64、`Uni Schedule (Staging)` の通常ランチャー定義を確認しました。画像はWindows Flutterの実測です。上の旧版 `a8c5b02c…` の実物Pixel試験に対応する新候補の操作は、Androidでは未測定です。
