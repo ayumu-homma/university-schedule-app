@@ -46,6 +46,15 @@ class MvpScaffold extends StatelessWidget {
   final Future<bool> Function()? onBeforeNavigate;
   final bool showQuickAdd;
 
+  static const _destinationPaths = [
+    '/',
+    '/timetable',
+    '/assignments',
+    '/calendar',
+    '/shared',
+  ];
+  static const _workloadLabel = '課題・テスト';
+
   @override
   Widget build(BuildContext context) {
     final banner = MvpScaffoldBannerScope.maybeOf(context);
@@ -57,8 +66,15 @@ class MvpScaffold extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [banner, Expanded(child: child)],
           );
+    final labelStyle = Theme.of(context).textTheme.labelMedium;
+    final scaledLabelSize =
+        MediaQuery.textScalerOf(context).scale(labelStyle?.fontSize ?? 12);
+    final destinationWidth = size.width / _destinationPaths.length;
+    // CJK fallback glyphs can occupy a full em and add tracking per glyph.
+    final workloadLabelWidth = _workloadLabel.length *
+        (scaledLabelSize + (labelStyle?.letterSpacing ?? 0.5));
     final splitWorkloadLabel = !showRail &&
-        (size.width < 390 || MediaQuery.textScalerOf(context).scale(12) > 14);
+        (workloadLabelWidth > destinationWidth || scaledLabelSize > 14);
     final destinations = [
       const NavigationDestination(
           icon: Icon(Icons.home_outlined),
@@ -71,8 +87,8 @@ class MvpScaffold extends StatelessWidget {
       NavigationDestination(
         icon: const Icon(Icons.assignment_outlined),
         selectedIcon: const Icon(Icons.assignment),
-        label: splitWorkloadLabel ? '課題\nテスト' : '課題・テスト',
-        tooltip: '課題・テスト',
+        label: splitWorkloadLabel ? '課題\nテスト' : _workloadLabel,
+        tooltip: _workloadLabel,
       ),
       const NavigationDestination(
           icon: Icon(Icons.calendar_month_outlined),
@@ -130,7 +146,7 @@ class MvpScaffold extends StatelessWidget {
       bottomNavigationBar: showRail
           ? null
           : NavigationBar(
-              height: _navigationBarHeight(context),
+              height: splitWorkloadLabel ? 88 : _navigationBarHeight(context),
               selectedIndex: selectedIndex,
               destinations: destinations,
               onDestinationSelected: (index) =>
@@ -139,17 +155,8 @@ class MvpScaffold extends StatelessWidget {
     );
   }
 
-  Future<void> _navigateToDestination(
-          BuildContext context, int index) =>
-      _navigate(
-          context,
-          const [
-            '/',
-            '/timetable',
-            '/assignments',
-            '/calendar',
-            '/shared'
-          ][index]);
+  Future<void> _navigateToDestination(BuildContext context, int index) =>
+      _navigate(context, _destinationPaths[index]);
 
   double _navigationBarHeight(BuildContext context) {
     final mediaQuery = MediaQuery.of(context);

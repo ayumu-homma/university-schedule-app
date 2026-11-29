@@ -222,3 +222,16 @@ flutter test --no-pub test/calendar_screen_test.dart `
 <img src="assets/local-acceptance/physical-pixel7a-calendar-cold-list.png" width="380" alt="実物Pixel 7aの再起動後。リストの1件と19時から20時の時刻が残る">
 
 実物の選択状態は画面で確認しました。Appiumからアプリのアクセシビリティツリーを取得できたのは予定入力中までで、カレンダー表示切替のツリーは未取得です。320 dp・文字200％のツリーの結果は上のWindows Flutter試験です。端末は13:09:33 JSTに返却し、無料残量87分から76分、超過と追加支出は0でした。
+
+### 下部の「課題」「テスト」を語ごとに読む
+
+同じ実物Pixel 7aの開始時の文字設定では、候補 `f323d74c` の下部タブで「課題・テスト」の最後の「ト」だけが次の行に移りました。端末の開始時の倍率は取得していません。
+
+<img src="assets/local-acceptance/physical-pixel7a-workload-label-before.png" width="380" alt="修正前の実物Pixel 7aの下部タブ。課題・テストの末尾のトだけが次の行に落ちている">
+
+次の実装では、タブの幅と文字の大きさから表示に必要な幅を見積もり、収まらないときは「課題」と「テスト」をそれぞれ一行に置きます。Windows Flutterの411 dp・文字115％の試験で、両方の語がそれぞれ一行に収まり、タブを押すと課題画面へ遷移することを確認しました。修正後のAndroid実画面は未確認です。
+
+```powershell
+flutter test --no-pub test/mvp_scaffold_phase41_test.dart `
+  test/academic_shell_v11_test.dart test/academic_journey_v11_test.dart
+```
