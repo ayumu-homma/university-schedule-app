@@ -196,8 +196,29 @@ flutter test --no-pub test/calendar_screen_test.dart `
   test/calendar_visibility_screen_test.dart test/personal_study_plan_sheet_test.dart
 ```
 
-このソースから生成した署名候補APKのSHA-256は `f323d74c19fdd165346b281106331911dc82d304e00331d1a71f64a7386bedff` です。ARM64・x86_64、署名v2、通常ランチャーの宣言、同梱601項目を確認しました。このAPKを端末で動かした結果は未取得です。
+このソースから生成した署名候補APKのSHA-256は `f323d74c19fdd165346b281106331911dc82d304e00331d1a71f64a7386bedff` です。ARM64・x86_64、署名v2、通常ランチャーの宣言、同梱601項目を確認しました。
 
 同じ候補ソースのWindows Flutterローカル回帰は147ファイルで882件成功、既存スキップ3件でした。対象一覧はリポジトリ直下で `python scripts/run_flutter_local_tests.py --list` を実行すると確認できます。専用バックエンドの認証情報を使う接続試験24ファイルは別工程です。
 
 前の署名候補との展開内容の照合では601項目中592項目が一致しました。Androidマニフェスト、DEX 24項目、見本PDFの内容は同一です。差はDartアプリ本体2項目、Material Iconsフォント1項目、GNU build IDのみが変わったJNIライブラリ6項目です。
+
+### 実物Pixelで当日の予定を切り替える
+
+2026年11月29日、同じ署名候補を実物Pixel 7a（Android 16／API 36、1080×2400 px、420 dpi）に入れ、通常ランチャーで起動しました。画面幅は実測値で約411 dpです。
+
+1. 「自分の時間割を作る」で開始し、カレンダーの「予定を追加」で当日09:00〜10:00の `SampleFinishedClass` と19:00〜20:00の `SampleUpcomingClass` を保存します。試験時は1件が終了し、もう1件は開始前でした。
+2. 月・週・日では2件、リストでは19:00開始の1件を確認します。各モードは1タップで切り替わり、チェックと対象期間の見出しが更新されました。OSの文字サイズを最大まで上げた場合も「リスト」は1行でした。
+
+<img src="assets/local-acceptance/physical-pixel7a-calendar-start-day.png" width="380" alt="実物Pixel 7aの開始時の文字サイズ。日を選ぶと9時と19時の予定2件が見える">
+
+<img src="assets/local-acceptance/physical-pixel7a-calendar-start-week.png" width="380" alt="実物Pixel 7aの開始時の文字サイズ。週を選ぶと11月23日から29日の範囲と予定2件が見える">
+
+<img src="assets/local-acceptance/physical-pixel7a-calendar-max-day.png" width="380" alt="実物Pixel 7aのOS最大文字。日が選択されており、同じ2件が表示される。リストのボタン名は1行で読める">
+
+<img src="assets/local-acceptance/physical-pixel7a-calendar-max-list.png" width="380" alt="実物Pixel 7aのOS最大文字。リストに切り替えると開催前の19時の予定1件になる">
+
+3. 文字サイズを戻し、文字と表示サイズの両スライダーが開始時と画素一致することを確認しました。アプリを終了し、ランチャーのアイコンから開き直すと、リストで19:00開始の1件、日で2件が再表示されました。
+
+<img src="assets/local-acceptance/physical-pixel7a-calendar-cold-list.png" width="380" alt="実物Pixel 7aの再起動後。リストの1件と19時から20時の時刻が残る">
+
+実物の選択状態は画面で確認しました。Appiumからアプリのアクセシビリティツリーを取得できたのは予定入力中までで、カレンダー表示切替のツリーは未取得です。320 dp・文字200％のツリーの結果は上のWindows Flutter試験です。端末は13:09:33 JSTに返却し、無料残量87分から76分、超過と追加支出は0でした。
