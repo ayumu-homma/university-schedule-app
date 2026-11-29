@@ -242,6 +242,15 @@ flutter test --no-pub test/course_copy_and_routine_occurrence_acceptance_test.da
 
 <img src="assets/local-acceptance/windows-routine-only-one-calendar.png" width="520" alt="Windows Flutterのカレンダー一覧。画面変更例外の6月29日と7月13日は9時から10時、7月6日だけが13時から14時">
 
+### 課題一覧の修正候補で授業コピーと週予定の再表示を追試
+
+署名候補 `a8c5b02c…` と同じソース `fcc48ef046cdfecfea43db3901a57ff7a4fc369b` のWindows Flutterで、SQLiteをファイルに保存して開き直す試験を2件行いました。
+
+1. 同じ架空大学で `Academic` と教員 `Suzuki` を指定し、`Academic English` の「コピー」を続けて2回押します。増えた授業は火曜1限・B203の1件です。SQLiteを開き直して「時間割」の「日ごと」の火曜、「週全体」、授業詳細でB203と授業名を照合しました。
+2. 上と同じ2026年6月29日・7月6日・7月13日の週予定を、09:00〜10:00・「元の教室」で用意します。7月6日の回だけ13:00〜14:00・「変更後の教室」に変えます。SQLiteを開き直してからカレンダーを「リスト」に切り替えると3件が再表示され、変更されたのは7月6日の1件だけです。前後の2件の時刻と場所は元どおりでした。
+
+上の画像は先行Windows試験の例です。今回の結果はWindowsのウィジェット試験です。
+
 ### 実物Pixelで授業をコピーし、繰り返しの1回だけを変更する
 
 Android 16の実物Google Pixel 6 Proで、候補APK `f15b18a8fd40a13f4d3b6c1e797f8203cca7182ce57eade6cff77401cf788e42`（ソース `0ab57e6406b20510788cbe1d34ef2cbd15563bcb`）を通常ランチャーから開き、ローカルデモで確認しました。候補の作成コマンドは上のAndroidエミュレーターの節にあります。
