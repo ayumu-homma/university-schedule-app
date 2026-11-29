@@ -47,9 +47,43 @@ flutter build apk --flavor staging --debug `
 
 アカウント入力なしの初回起動を試すには、ビルド時に `--dart-define=APP_DEMO_FIRST_USE=true` を加えます。「見本を試す」か「自分の時間割を作る」を選びます。[初回起動・TXT・再計画の追試](docs/LOCAL_DEMO_FIRST_USE.md)
 
-見本PDFの候補・原文照合と、別PDFの拒否・レビュー再開は [資料取り込みの追試](docs/LOCAL_DEMO_SAMPLE_PDF.md) に記録しています。実測アプリのソースは `d05e96f895d327429afe54377398bbc81a6c74db` です。
+見本PDFの候補・原文照合と、別PDFを選んだ後のレビュー再開は、使用したソースとともに[資料取り込みの追試](docs/LOCAL_DEMO_SAMPLE_PDF.md)に記録しています。
 
-[Android通常入口の再検証](docs/LOCAL_DEMO_FIXED_REGRESSION.md)では、同じ固定版の「今日」、提出・取消、時間割とホームウィジェット、空きコマ計画を再現できます。
+[Android通常入口の再検証](docs/LOCAL_DEMO_FIXED_REGRESSION.md)では、「今日」、提出・取消、時間割とホームウィジェット、空きコマ計画を、操作ごとに記載した版で再現できます。
+
+### 検証した候補をクリーン取得から再現する
+
+空きコマの再計算と資料の登録後表示を2026年11月29日に確認したソースは `dec07f3253c3340ee81f480899c8ac7fc86209c2` です。署名候補APKのSHA-256は `b9c344c80254cc0ef7df4b906bd4da99c5c2c416db5317a2e36a2e9e5c950ea9` です。PowerShellで新しい作業ディレクトリを作る手順です。
+
+```powershell
+git clone --single-branch --branch codex/uni-schedule-sync-contrast https://github.com/ayumu-homma/university-schedule-app.git uni-schedule-acceptance
+Set-Location uni-schedule-acceptance
+git switch --detach dec07f3253c3340ee81f480899c8ac7fc86209c2
+Set-Location apps/mobile
+flutter pub get --enforce-lockfile
+dart run build_runner build
+flutter build apk --no-pub --flavor staging --profile `
+  --target-platform android-arm64,android-x64 `
+  --split-debug-info build/acceptance-symbols `
+  --dart-define=APP_ENV=local `
+  --dart-define=APP_DEMO_MODE=true `
+  --dart-define=APP_DEMO_FIRST_USE=true `
+  --dart-define=APP_DEEP_LINK_SCHEME=unischedule-staging
+```
+
+出力は `build/app/outputs/flutter-apk/app-staging-profile.apk` です。Android 16のエミュレーター1台を接続し、`adb install build/app/outputs/flutter-apk/app-staging-profile.apk` で導入します。Androidのランチャーで `Uni Schedule (Staging)` を開き、「見本を試す」か「自分の時間割を作る」を選びます。再ビルドしたファイルのハッシュは、署名やビルド環境によって変わります。上記のSHA-256は掲載した実測時のAPKを識別します。
+
+クリーン取得からAndroidのProfile APKを生成し、通常ランチャーから「見本を試す」でホームまで到達しました。この取得・ビルドで使用したソースの、下記のFlutter試験は17件成功しました。
+
+```powershell
+flutter test --no-pub `
+  test/assignment_list_screen_test.dart test/personal_study_plan_sheet_test.dart `
+  test/document_import_demo_pdf_test.dart test/document_import_date_only_test.dart
+```
+
+- [Androidの操作と実測](docs/LOCAL_DEMO_FIXED_REGRESSION.md)で、締切の提出・取消と再起動、25分＋50分の空き、最低30分で割付50分・不足40分、予定を埋めて戻す操作を確認できます。各節に使用した版と操作結果を記載しています。
+- [資料取り込み](docs/LOCAL_DEMO_SAMPLE_PDF.md)で、見本PDFの原文と候補の比較、誤日付の修正、期限不明の見送り、公開日程をTXTに転記する手順を確認できます。
+- [共有・空き時間・週ウィジェット](docs/LOCAL_ANDROID_OWNER_SHARING_NOTICE.md)で、2アカウントで共有範囲を変える操作と、Androidホームから教室を見る操作を確認できます。Windows Flutter、Androidエミュレーター、実物端末の結果には環境を記載しています。
 
 ## 実装と検証
 
@@ -59,7 +93,7 @@ flutter build apk --flavor staging --debug `
 
 2026年9月29日の開発版にはFlutter 802成功・1スキップ、domain 91成功、Android JVM68成功の記録がありました。これは過去の証拠です。今回の公開版の結果とは区別します。
 
-配布候補のローカルデモでは、Pixel 7aで通常の予約からTodayと授業詳細までを3回確認しました。同じソースの接続用ビルドでは、認証期限前後の冷起動4条件と、2台のエミュレーターで回線復帰順を逆にした競合解決を確認しました。試験ごとのAPKと結果は[検証記録](docs/TESTING.md)に記載しています。
+先行配布候補APK `324257c9…` では、実物のPixel 7aで土曜の授業前に通常予約からTodayと授業詳細までを3回確認しました。見出し修正版APK `5c6c25b0…` の授業日の自然な朝通知は未検収です。接続用ビルドの認証期限付近の冷起動と、2台のエミュレーターでの競合解決は、試験した版とともに[検証記録](docs/TESTING.md)に記載しています。
 
 ホスト型Auth/SMTP/OAuth、実AI・FCM/APNs、iOS/macOS、production署名、本番運用とストア配信は未受入です。ローカル版では、UTF-8のTXTから指定形式の課題候補を端末内で読み取れます。冒頭の画像は旧版の合成候補です。GitHub Releaseはソースを掲載する方針です。
 
