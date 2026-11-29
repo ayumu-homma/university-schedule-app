@@ -362,6 +362,12 @@ supabase test db supabase/tests/group_availability.sql
 .\gradlew.bat :app:testStagingDebugUnitTest --tests "*WeeklyTimetableWidgetTest" --tests "*NativeScopeFenceTest"
 ```
 
+### 課題一覧の修正候補で週ウィジェットの差分を確認
+
+署名APK `2153ea03…` と `a8c5b02c…` は、解凍した601項目のうち592項目がバイト一致しました。DEX全24個、Androidの `res/` 全424項目、マニフェスト、リソーステーブルは一致しています。Flutterの実行ライブラリとアイコンフォントなどには差があるため、上のホーム実画面と更新時間は `2153ea03…` の観測です。
+
+`a8c5b02c…` と同じソース `fcc48ef046cdfecfea43db3901a57ff7a4fc369b` で、上のGradleコマンドに `--offline --no-daemon --max-workers=2` を付けて追試しました。Android JVM上で週ウィジェット3件とネイティブ境界6件が成功しました。
+
 ## 予定を取り消して共通の空きコマを戻す
 
 ソース `dec07f3253c3340ee81f480899c8ac7fc86209c2` のWindows Flutterで、通常の予定作成・編集画面とグループの共通空き時間検索を操作しました。架空の学生A・Bは専用ローカルSupabaseの別々の認証セッションを使いました。実測日は2026年11月29日、日本時間です。
