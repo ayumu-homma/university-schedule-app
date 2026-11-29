@@ -231,6 +231,8 @@ flutter test --no-pub test/calendar_screen_test.dart `
 
 次の実装では、タブの幅と文字の大きさから表示に必要な幅を見積もり、収まらないときは「課題」と「テスト」をそれぞれ一行に置きます。Windows Flutterの411 dp・文字115％の試験で、両方の語がそれぞれ一行に収まり、タブを押すと課題画面へ遷移することを確認しました。修正後のAndroid実画面は未確認です。
 
+追試用はソース `fe29ebc2f87acbd453587a9aec195b2b6ef6b2bf`、署名候補APKのSHA-256は `5ff3f917891bc27fe46b84823d293efda41bd9a2b4dc25a1628632999324ea83` です。[READMEのStaging手順](../README.md#検証した候補をクリーン取得から再現する)では取得するコミットをこのソースに変更し、ビルドに `--split-debug-info <リポジトリ外の出力先>` を追加します。候補はARM64とx86_64、署名v2、通常ランチャーで、別ハッシュのAndroid実測は上に記録しています。
+
 ```powershell
 flutter test --no-pub test/mvp_scaffold_phase41_test.dart `
   test/academic_shell_v11_test.dart test/academic_journey_v11_test.dart
