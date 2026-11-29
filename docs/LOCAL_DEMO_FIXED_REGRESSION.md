@@ -233,6 +233,8 @@ flutter test --no-pub test/calendar_screen_test.dart `
 
 追試用はソース `fe29ebc2f87acbd453587a9aec195b2b6ef6b2bf`、署名候補APKのSHA-256は `5ff3f917891bc27fe46b84823d293efda41bd9a2b4dc25a1628632999324ea83` です。[READMEのStaging手順](../README.md#検証した候補をクリーン取得から再現する)では取得するコミットをこのソースに変更し、ビルドに `--split-debug-info <リポジトリ外の出力先>` を追加します。候補はARM64とx86_64、署名v2、通常ランチャーで、別ハッシュのAndroid実測は上に記録しています。
 
+同じソースのWindows Flutterでローカル回帰147ファイルを実行し、884件成功、既存スキップ3件でした。接続試験は別工程です。先行APK `f323d74c` と展開内容を比較すると601項目中593項目が一致し、残りは両ABIのDartアプリ本体2項目と、GNU build IDだけが異なるJNIライブラリ6項目でした。
+
 ```powershell
 flutter test --no-pub test/mvp_scaffold_phase41_test.dart `
   test/academic_shell_v11_test.dart test/academic_journey_v11_test.dart
