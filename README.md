@@ -53,12 +53,12 @@ flutter build apk --flavor staging --debug `
 
 ### 検証した候補をクリーン取得から再現する
 
-空きコマの再計算と資料の登録後表示を2026年11月29日に確認したソースは `dec07f3253c3340ee81f480899c8ac7fc86209c2` です。署名候補APKのSHA-256は `b9c344c80254cc0ef7df4b906bd4da99c5c2c416db5317a2e36a2e9e5c950ea9` です。PowerShellで新しい作業ディレクトリを作る手順です。
+課題一覧の追加ボタンを修正し、Android実機で2026年11月29日に操作したソースは `fcc48ef046cdfecfea43db3901a57ff7a4fc369b` です。実機で使った署名APKのSHA-256は `a8c5b02c4fc0427de5541add240511223999a2b0c6d07d30215565577ff4c134` です。PowerShellで新しい作業ディレクトリを作る手順です。
 
 ```powershell
 git clone --single-branch --branch codex/uni-schedule-sync-contrast https://github.com/ayumu-homma/university-schedule-app.git uni-schedule-acceptance
 Set-Location uni-schedule-acceptance
-git switch --detach dec07f3253c3340ee81f480899c8ac7fc86209c2
+git switch --detach fcc48ef046cdfecfea43db3901a57ff7a4fc369b
 Set-Location apps/mobile
 flutter pub get --enforce-lockfile
 dart run build_runner build
@@ -73,12 +73,12 @@ flutter build apk --no-pub --flavor staging --profile `
 
 出力は `build/app/outputs/flutter-apk/app-staging-profile.apk` です。Android 16のエミュレーター1台を接続し、`adb install build/app/outputs/flutter-apk/app-staging-profile.apk` で導入します。Androidのランチャーで `Uni Schedule (Staging)` を開き、「見本を試す」か「自分の時間割を作る」を選びます。再ビルドしたファイルのハッシュは、署名やビルド環境によって変わります。上記のSHA-256は掲載した実測時のAPKを識別します。
 
-この手順で生成したAPKは `73e9b184143ccb09c8e1149e772aa17e6cacf0657e47ba513f21edfc20f747b6` でした。実測時の署名候補と照合すると、ZIP内601項目の名前と順序が一致し、展開後の内容は593項目が一致しました。差のあったJNIライブラリ6件はGNU build IDだけが異なり、残り2件のDartアプリ本体にはコード領域と読み取り専用データの差もありました。
+修正版ソースをGitHubからクリーン取得し、Flutter 3.44.4／Dart 3.12.2で依存をロックファイルどおりに復元し、Driftを生成して上記の手順で再ビルドしました。再ビルドAPKは `c13eb3a4f4780dd7a67acd4fdfda28f3ad7ac9c0be3756be905cb215206f3d1f`。署名v2と通常ランチャーの定義を確認しました。展開後は601項目中593項目が実機試験APKと一致し、差はGNU build IDだけが異なるJNIライブラリ6件と、コード領域・読み取り専用データなどが異なるDartアプリ本体2件です。
 
-クリーン取得からAndroidのProfile APKを生成し、通常ランチャーから「見本を試す」でホームまで到達しました。この取得・ビルドで使用したソースの、下記のFlutter試験は17件成功しました。
+下記のFlutter試験は18件成功しました。再ビルドAPKの導入と操作は未測定です。通常ランチャーでの実機操作は、上記の実機試験APKの[課題一覧の記録](docs/LOCAL_DEMO_FIXED_REGRESSION.md#実物pixelで提出と取消と作成入口を確かめる)を参照してください。
 
 ```powershell
-flutter test --no-pub `
+flutter test --no-pub --concurrency=1 `
   test/assignment_list_screen_test.dart test/personal_study_plan_sheet_test.dart `
   test/document_import_demo_pdf_test.dart test/document_import_date_only_test.dart
 ```
