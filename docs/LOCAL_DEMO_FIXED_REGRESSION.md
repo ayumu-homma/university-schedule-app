@@ -229,7 +229,7 @@ flutter test --no-pub test/calendar_screen_test.dart `
 
 <img src="assets/local-acceptance/physical-pixel7a-workload-label-before.png" width="380" alt="修正前の実物Pixel 7aの下部タブ。課題・テストの末尾のトだけが次の行に落ちている">
 
-次の実装では、タブの幅と文字の大きさから表示に必要な幅を見積もり、収まらないときは「課題」と「テスト」をそれぞれ一行に置きます。Windows Flutterの411 dp・文字115％の試験で、両方の語がそれぞれ一行に収まり、タブを押すと課題画面へ遷移することを確認しました。修正後のAndroid実画面は未確認です。
+次の実装では、タブの幅と文字の大きさから表示に必要な幅を見積もり、収まらないときは「課題」と「テスト」をそれぞれ一行に置きます。Windows Flutterの411 dp・文字115％の試験で、両方の語がそれぞれ一行に収まり、タブを押すと課題画面へ遷移することを確認しました。
 
 追試用はソース `fe29ebc2f87acbd453587a9aec195b2b6ef6b2bf`、署名候補APKのSHA-256は `5ff3f917891bc27fe46b84823d293efda41bd9a2b4dc25a1628632999324ea83` です。[READMEのStaging手順](../README.md#検証した候補をクリーン取得から再現する)では取得するコミットをこのソースに変更し、ビルドに `--split-debug-info <リポジトリ外の出力先>` を追加します。候補はARM64とx86_64、署名v2、通常ランチャーで、別ハッシュのAndroid実測は上に記録しています。
 
@@ -239,3 +239,25 @@ flutter test --no-pub test/calendar_screen_test.dart `
 flutter test --no-pub test/mvp_scaffold_phase41_test.dart `
   test/academic_shell_v11_test.dart test/academic_journey_v11_test.dart
 ```
+
+#### 実物Pixelで開始時・中間・最大の文字を確認する
+
+2026年11月29日、同じ署名候補 `5ff3f917` を実物Pixel 6 Pro（Android 16／API 36、1440×3120 px、560 dpi、約411 dp）に入れ、通常ランチャーから「見本を試す」で起動しました。文字スライダーは開始時が左から2番目、中間は先行Pixelと同じ左から3番目、最大は右端です。実機の倍率は読み取っていません。
+
+1. 開始時は「課題・テスト」が1行です。ホームから下部タブを1回押すと「課題・テスト」が開き、課題とテストは各1件、今日の締切は0件です。
+
+<img src="assets/local-acceptance/physical-pixel6pro-workload-start-tab.png" width="380" alt="実物Pixel 6 Proの開始時の文字。下部の課題・テストは1行で、ホームが選択されている">
+
+2. Androidの「ユーザー補助」→「表示サイズとテキスト」で文字だけを左から3番目にします。カレンダーで「課題」と「テスト」が1行ずつ並び、タップ後は青い選択表示が課題のタブへ移ります。
+
+<img src="assets/local-acceptance/physical-pixel6pro-workload-mid-tab.png" width="380" alt="実物Pixel 6 Proの文字スライダー左から3番目。カレンダーが選択され、課題とテストは語ごとに1行">
+
+<img src="assets/local-acceptance/physical-pixel6pro-workload-mid-assignment.png" width="380" alt="実物Pixel 6 Proの中間の文字設定。課題画面に移り、下部の課題とテストには選択表示。課題1件、テスト1件、今日0件">
+
+3. 文字スライダー右端でも両語の表示と1タップの遷移を再確認します。画面上部で「テスト」を1回押すと一覧が切り替わり、「終了したテスト（1件）」が表示されます。「1件」はまとまって読めます。
+
+<img src="assets/local-acceptance/physical-pixel6pro-workload-max-assignment.png" width="380" alt="実物Pixel 6 ProのOS最大文字。課題は1件、今日の締切は0件。下部の課題とテストは各1行">
+
+<img src="assets/local-acceptance/physical-pixel6pro-workload-max-exam.png" width="380" alt="実物Pixel 6 ProのOS最大文字。テストが選択され、終了したテスト1件が表示される">
+
+選択表示と件数は実機画像で照合しました。機器からアプリのアクセシビリティツリーは取得できていません。文字と表示サイズのスライダーが開始時と画素一致したことを確認し、13:48:15 JSTに返却しました。無料枠は64分から58分、超過と追加支出は0でした。

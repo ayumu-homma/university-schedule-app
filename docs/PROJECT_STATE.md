@@ -1,6 +1,6 @@
 # Project state
 
-The [calendar candidate was exercised on a physical Pixel 7a](LOCAL_DEMO_FIXED_REGRESSION.md#実物pixelで当日の予定を切り替える). A follow-up uses the available tab width to keep the workload words intact. Its [Windows Flutter check](LOCAL_DEMO_FIXED_REGRESSION.md#下部の課題テストを語ごとに読む) covers the intermediate text setting and normal navigation. The follow-up awaits Android visual verification.
+The [calendar candidate was exercised on a physical Pixel 7a](LOCAL_DEMO_FIXED_REGRESSION.md#実物pixelで当日の予定を切り替える). A follow-up uses the available tab width to keep the workload words intact. Its [physical Pixel 6 Pro check](LOCAL_DEMO_FIXED_REGRESSION.md#実物pixelで開始時中間最大の文字を確認する) covers the starting, intermediate and maximum system font settings and ordinary navigation.
 
 The document import candidate shows extraction warnings through review. After registration, the card retains the confirmed date and source excerpt. See the [Android verification](LOCAL_DEMO_SAMPLE_PDF.md#登録後の候補カードで確定済みの締切を読む).
 
