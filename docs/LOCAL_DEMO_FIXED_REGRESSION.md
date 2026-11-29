@@ -422,4 +422,22 @@ flutter build apk --no-pub --flavor staging --profile --target-platform android-
 
 Windowsの通常ルーターをホームから開き、ディスク上の架空SQLiteを閉じて開き直し、下部の「カレンダー」→「日」を11月29日と30日の各テスト用時計で操作しました。締切19:50、作業予定19:00〜19:50、23:59と翌日0:00の所属日、時刻指定なし、日をまたぐ通常予定を確認しました。静的解析に指摘はなく、共有ドメインの既存カレンダー試験は3件通過しました。リポジトリ直下で `python scripts/run_flutter_local_tests.py` を実行し、ローカル試験147ファイルで886件通過・既存スキップ3件でした。接続専用の24ファイルは別工程です。GitHubからクリーンに取得し直した作業ツリーのカレンダー試験も10件通過しました。
 
-署名候補のAPK SHA-256は `03dcdbd925035ebaa1ba467cab6bd05e3a92383eeb9fb277abf712d9b187e1e4` です。署名v2、ARM64／x86_64、`Uni Schedule (Staging)` の通常ランチャー定義を確認しました。画像はWindows Flutterの実測です。上の旧版 `a8c5b02c…` の実物Pixel試験に対応する新候補の操作は、Androidでは未測定です。
+署名候補のAPK SHA-256は `03dcdbd925035ebaa1ba467cab6bd05e3a92383eeb9fb277abf712d9b187e1e4` です。署名v2、ARM64／x86_64、`Uni Schedule (Staging)` の通常ランチャー定義を確認しました。上の比較はWindows Flutterです。以下で新候補をAndroidエミュレーターでも追試しました。実物Pixelの操作記録は上の旧版 `a8c5b02c…` のものです。
+
+### Androidエミュレーターで追加の取消と再起動を確かめる
+
+署名候補 `03dcdbd9…` をAndroid 16（API 36）のローカルエミュレーターに導入し、端末内のAPKが同じSHA-256であることを確認しました。既存の時計設定を使いました。図は1080×2400 pxのアプリ画面を必要な範囲だけ切り出したものです。
+
+1. ランチャーから「Uni Schedule (Staging)」を開き、「自分の時間割を作る」を選びます。締切が日本時間11月29日19:50の架空課題 `Synthetic Report` を1件保存します。19:00前に、課題の「詳細」→「空きコマ計画」で残り90分・最低30分、開始19:00・終了22:00を選ぶと、19:00〜19:50を50分割り付け、不足40分と表示されます。別の日に試す場合は、同じ条件で試せる将来の日付を選びます。
+
+   <img src="assets/local-acceptance/android-avd-calendar-deadline-plan.png" width="380" alt="Android 16エミュレーターの空きコマ計画。19時から19時50分を50分割り付け、不足40分">
+
+2. 「予定に追加」→「戻る」を押して確認を閉じます。「カレンダー」→「リスト」は1件で、課題に「締切 19:50」と表示されます。
+
+   <img src="assets/local-acceptance/android-avd-calendar-deadline-cancel.png" width="380" alt="Android 16エミュレーターで追加を取り消したカレンダー。締切19時50分の課題だけが1件">
+
+3. 同じ確認を開き直し、「追加する」を押します。作業予定が1件増えます。アプリを完全終了してランチャーから開き、「カレンダー」→「リスト」で「作業：Synthetic Report」19:00〜19:50と課題「締切 19:50」が各1件、合計2件のままです。
+
+   <img src="assets/local-acceptance/android-avd-calendar-deadline-cold.png" width="380" alt="Android 16エミュレーターの再起動後。19時から19時50分の作業予定と、締切19時50分の課題が各1件">
+
+日付をまたぐ課題の追試は上のWindowsの記録にあります。署名候補の授業日の自然な朝通知は未測定です。
