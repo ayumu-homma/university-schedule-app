@@ -129,3 +129,31 @@ OS最大文字で「テスト」を1回押した画面です。見出しでは�
 残90分と最低30分を入れ、50分の割付と不足40分を確認します。
 
 指定実物Pixel 7aの件数と切り替えは上の節に記録しました。現行APKの実時計による授業日朝通知は未確認です。
+
+## 週ウィジェット改善候補で提出と取消を追試する
+
+ソース `c33c5ae483d7d17525ed3627c9b8a0ab7c5fd45a` の署名候補APK（SHA-256 `2153ea03e1bdf7eac9f008653a4b2bc6a596355c4b59c015e2b0cb24e0df1ed3`）を、Android 16（API 36、x86_64）エミュレーターの通常ランチャーから試しました。[同じ候補の週ウィジェット](LOCAL_ANDROID_OWNER_SHARING_NOTICE.md#44のセルで教室を読む)も確認できます。
+
+1. 初回の「見本を試す」を選び、見本の月曜2限に「アルゴリズムとデータ構造Ⅰ」（10:40〜12:10、A101）を用意します。試験では専用エミュレーターの時計を日本時間の2026年11月30日08:10に設定しました。以下の架空TXTを「追加」→「資料から予定を見つける」→「TXT・見本PDFを選ぶ」から読み、2件を1回だけ登録します。
+
+   ```text
+   課題名：Due Before Class
+   提出期限：2026-11-30 10:00 JST
+
+   課題名：Evening Report
+   提出期限：2026-11-30 17:00 JST
+   ```
+
+2. ホームの「今日の予定を見る」で次の授業の時刻・A101と、10:00および17:00の締切を確認します。Todayの「締切」は3件です。Due Before Classの「提出済みを記録」を1回押し、アプリのプロセスを終了して通常ランチャーから起動し直します。Todayの締切は2件になり、Evening Reportの17:00締切と見本の計算量レポートが残りました。
+
+<img src="assets/local-acceptance/android-2153-today-submitted-cold.png" width="380" alt="Androidエミュレーター。提出後の再起動で次の授業は10時40分からA101、Todayの締切は2件。Evening Reportは17時のまま">
+
+3. 「課題・テスト」→「提出済み」を開きます。Due Before Classが10:00締切で「提出後の履歴」に1件あります。課題タブの全課題数は提出済みを含めて3件です。この課題の「提出済み」状態ボタンを押し、「未着手に戻す」を選びます。
+
+<img src="assets/local-acceptance/android-2153-submitted-cold.png" width="380" alt="Androidエミュレーター。提出後の再起動でDue Before Classが10時締切の提出履歴に1件ある">
+
+4. アプリのプロセスをもう一度終了し、通常ランチャーから起動します。Todayは締切3件に戻り、Due Before Classの10:00、Evening Reportの17:00、次の授業の10:40〜12:10・A101を確認できます。「課題・テスト」の全課題数は3件のままです。「今日」に両課題がそれぞれ1件あり、「提出済み」の履歴からDue Before Classは消えました。
+
+<img src="assets/local-acceptance/android-2153-today-reverted-cold.png" width="380" alt="Androidエミュレーター。取消後の再起動でTodayの締切が3件に戻り、Due Before Classの10時、Evening Reportの17時が表示される">
+
+時計を使ったエミュレーター試験です。授業日の自然なOS通知は、固定配布版 `5c6c25b0…` の物理端末試験で確認する項目です。
