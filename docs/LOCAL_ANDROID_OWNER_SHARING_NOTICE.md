@@ -163,6 +163,31 @@ flutter test --no-pub test/event_form_screen_test.dart
 
 接続試験ではWindows上のFlutterテスト入口から本番フォームとグループ画面を開き、対象日時と参加者は試験入力で用意しました。Bのフォームが保存したSQLiteの同期キューから専用ローカルSupabaseへ、追加と更新を1件ずつ適用しました。A・Bは別々に認証しました。この節の対象環境はWindowsで、対象ビルドはFlutterのテスト実行です。
 
+### Androidエミュレーターで保存前の説明と再編集を確認する
+
+ソース `0ab57e6406b20510788cbe1d34ef2cbd15563bcb` から作った候補APKを、Windows上のAndroid 16（API 36、x86_64）エミュレーターの通常ランチャーで確認しました。候補のSHA-256は `f15b18a8fd40a13f4d3b6c1e797f8203cca7182ce57eade6cff77401cf788e42`、アプリの版表示は `1.1.0-staging`（versionCode 2）です。
+
+1. `Uni Schedule (Staging)` を開き、「自分の時間割を作る」→「カレンダー」→「リスト」→「予定を追加」と進みます。「自分のみ」から公開範囲の5項目を順に選び、説明が切り替わることを確認します。保存せずにカレンダーへ戻って変更を破棄すると、作成画面を開き直した時点で「自分のみ」に戻ります。
+2. 架空の予定名 `SampleVisibility` を入力します。「予定ありのみ」を選んで保存し、カレンダーのリストから同じ予定を開きます。「自分のみ」へ切り替えて変更を破棄し、予定を再編集すると「予定ありのみ」の説明に戻ります。
+
+<img src="assets/local-acceptance/android-event-visibility-standard-busy-save.png" width="380" alt="Android 16エミュレーターの標準文字。予定ありのみの説明と保存ボタン">
+
+3. 約350 dp幅・文字200％で通常ランチャーから起動し直します。手順2の予定を開くと保存済みの「予定ありのみ」が残っています。「自分のみ」への切替と破棄後の復元を繰り返し、説明を読んでスクロールすると「保存」まで進めます。
+
+<img src="assets/local-acceptance/android-event-visibility-large-private-edit.png" width="380" alt="Android 16エミュレーターの文字200％。編集で自分のみを選ぶと非公開と相手の空き時間への反映を説明する">
+
+<img src="assets/local-acceptance/android-event-visibility-large-restored-busy.png" width="380" alt="Android 16エミュレーターの文字200％。変更を破棄して予定を開き直すと保存済みの予定ありのみの説明へ戻る">
+
+固定ソースをチェックアウトした作業ツリーの `apps/mobile` から、依存をロックファイルどおりに用意してビルドします。成果物は `build/app/outputs/flutter-apk/app-staging-profile.apk` です。署名にはローカルのテスト環境を使います。
+
+```powershell
+flutter pub get --enforce-lockfile
+dart run build_runner build --delete-conflicting-outputs
+flutter build apk --no-pub --flavor staging --profile --target-platform android-arm64,android-x64 --split-debug-info .dart_tool/visibility-symbols --dart-define=APP_ENV=local --dart-define=APP_DEMO_MODE=true --dart-define=APP_DEMO_FIRST_USE=true --dart-define=APP_DEEP_LINK_SCHEME=unischedule-staging
+```
+
+Androidの実測は、ローカルデモの予定作成・編集と保存状態です。共有相手の候補と非開示は上のWindows接続試験で検証しています。この候補の実物Pixelと、固定配布APKでの授業日の自然通知は別の検収です。
+
 ## Windows Flutterで授業コピーと繰り返し予定の1回だけの変更を追試
 
 対象のアプリソースは `c2990d8d41c0832e108cd04a7ec35722e9399be2` です。Windows上のFlutterウィジェット試験で、本番の授業検索・授業詳細・繰り返し予定編集画面を開き、見本モードのDriftとメモリ内SQLiteに書き込んだ内容を読み戻しました。試験はアプリの画面ルートから始めます。Windowsの配布実行ファイル、Android、接続モードの大学間アクセス制御は今回の測定範囲外です。
