@@ -216,6 +216,30 @@ flutter test --no-pub test/course_copy_and_routine_occurrence_acceptance_test.da
 
 <img src="assets/local-acceptance/windows-routine-only-one-calendar.png" width="520" alt="Windows Flutterのカレンダー一覧。画面変更例外の6月29日と7月13日は9時から10時、7月6日だけが13時から14時">
 
+### 実物Pixelで授業をコピーし、繰り返しの1回だけを変更する
+
+Android 16の実物Google Pixel 6 Proで、候補APK `f15b18a8fd40a13f4d3b6c1e797f8203cca7182ce57eade6cff77401cf788e42`（ソース `0ab57e6406b20510788cbe1d34ef2cbd15563bcb`）を通常ランチャーから開き、ローカルデモで確認しました。候補の作成コマンドは上のAndroidエミュレーターの節にあります。
+
+1. 「自分の時間割を作る」から「時間割」→「週全体」→火曜1限の空き枠を押します。「授業検索」で授業名 `Academic`、教員名 `Suzuki` を入力すると、架空大学の「Academic English」1件に絞られます。「コピー」を1回押し、授業詳細の火曜1限・B203・テンプレートからコピー済みを確認します。週の時間割も同じ授業が1枠です。
+
+<img src="assets/local-acceptance/physical-pixel6pro-routine-course-search.png" width="380" alt="実物Pixel 6 Proの授業検索。AcademicとSuzuki、火曜1限で1件に絞り、コピーを選べる">
+
+<img src="assets/local-acceptance/physical-pixel6pro-routine-course-copy.png" width="380" alt="実物Pixel 6 Proのコピー後の授業詳細。Academic English、火曜1限、B203、授業テンプレートからコピー済みを表示">
+
+2. 「＋」→「ルーティンを追加」で `Sample Weekly Lab` を毎週日曜の10:00〜11:00、場所A101、終了条件「回数」3で保存します。実測の開始日は2026年11月29日です。別の日に追試する場合はこれから表示できる日曜にそろえ、中央の回を変更します。
+
+<img src="assets/local-acceptance/physical-pixel6pro-routine-before-exception.png" width="380" alt="実物Pixel 6 Proの変更前の一覧。11月29日、12月6日、12月13日の3回はすべて10時から11時でA101">
+
+3. カレンダーのリストで予定を開き、「例外を追加」→対象の回を12月6日10:00→「この回を変更」と進みます。開始13:00、終了14:00、場所B202を確認して「例外設定を保存」を押します。
+
+<img src="assets/local-acceptance/physical-pixel6pro-routine-only-one-edit.png" width="380" alt="実物Pixel 6 Proの例外設定。12月6日10時の回だけ13時から14時、B202に変更する">
+
+4. 保存直後に一覧を確認し、アプリのプロセスを完全終了して通常ランチャーから開き直します。11月29日と12月13日は10:00〜11:00・A101、12月6日だけ13:00〜14:00・B202でした。コピーした授業も再起動後の一覧に残りました。
+
+<img src="assets/local-acceptance/physical-pixel6pro-routine-cold-restart.png" width="380" alt="実物Pixel 6 Proの完全再起動後。12月6日だけ13時から14時でB202、前後の回は10時から11時でA101。コピーした授業も残っている">
+
+Pixel 6 Proの試験範囲はこの候補の授業検索・コピー、1回だけの変更、アプリ再起動後の表示です。固定配布APK `5c6c25b0…` の授業日の自然通知と接続用APKの同期検証には、それぞれの実測を使用します。
+
 ### グループ共有の4段階と空き時間のDB回帰
 
 固定配布版のソース `2880a3991b018954bb32f419311f77149c23a99c` と次版 `c2990d8d41c0832e108cd04a7ec35722e9399be2` で、`supabase` のGitツリーが同じことを照合しました。2026年11月29日に専用ローカルDBで、架空グループを使った以下のpgTAP試験を実行しました。各試験のデータはトランザクションをロールバックして片付けました。
