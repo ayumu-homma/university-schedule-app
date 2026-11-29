@@ -197,3 +197,7 @@ flutter test --no-pub test/calendar_screen_test.dart `
 ```
 
 このソースから生成した署名候補APKのSHA-256は `f323d74c19fdd165346b281106331911dc82d304e00331d1a71f64a7386bedff` です。ARM64・x86_64、署名v2、通常ランチャーの宣言、同梱601項目を確認しました。このAPKを端末で動かした結果は未取得です。
+
+同じ候補ソースのWindows Flutterローカル回帰は147ファイルで882件成功、既存スキップ3件でした。対象一覧はリポジトリ直下で `python scripts/run_flutter_local_tests.py --list` を実行すると確認できます。専用バックエンドの認証情報を使う接続試験24ファイルは別工程です。
+
+前の署名候補との展開内容の照合では601項目中592項目が一致しました。Androidマニフェスト、DEX 24項目、見本PDFの内容は同一です。差はDartアプリ本体2項目、Material Iconsフォント1項目、GNU build IDのみが変わったJNIライブラリ6項目です。
