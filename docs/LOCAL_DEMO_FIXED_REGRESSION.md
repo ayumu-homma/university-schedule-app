@@ -176,3 +176,22 @@ OS最大文字で「テスト」を1回押した画面です。見出しでは�
 4. 「予定に追加」の確認で「戻る」を押した後、カレンダーは初期の2件のままです。同じ枠を選び直して「追加する」を1回押すと、非公開の作業予定 `作業：Plan Sample` が17:00〜17:50に1件増えます。完全終了後に通常ランチャーから起動しても3件で、元の固定予定は15:00〜17:00、課題の締切は17:50です。カレンダー上では課題の期限が17:50〜18:05の行として表示されます。
 
 <img src="assets/local-acceptance/android-b9c3-planner-after-cold.png" width="380" alt="Androidエミュレーターの再起動後。元の固定予定と課題の間に17時から17時50分の作業予定が1件ある">
+
+## カレンダーの表示切替を狭い画面で読む
+
+署名候補APK `b9c344c80254cc0ef7df4b906bd4da99c5c2c416db5317a2e36a2e9e5c950ea9` のAndroidエミュレーターでは、標準文字のカレンダーで「リス」と「ト」に分かれて表示されました。
+
+<img src="assets/local-acceptance/calendar-modes-before-android.png" width="380" alt="変更前のAndroidエミュレーター。選択中のリストがリスとトの2行に分かれる">
+
+候補ソース `e77598791d30237099d6afc8f6ca7b6a5ec3ec8c` では、表示切替を文字の幅に合わせ、場所が足りない場合は語全体を次の行に配置します。Windows上のFlutterで標準文字・360 dpと、文字200％・320 dpのカレンダーを確認しました。どちらも「リスト」が1行で、選択中はチェックが付きます。
+
+<img src="assets/local-acceptance/calendar-modes-after-standard.png" width="380" alt="変更後のWindows Flutter、360 dpの標準文字。月・週・日・リストが横に並び、リストに選択のチェックが付く">
+
+<img src="assets/local-acceptance/calendar-modes-after-large.png" width="380" alt="変更後のWindows Flutter、320 dpで文字200％。リストのボタン全体が次の行に移り、語は1行で読める">
+
+「日」を選ぶと当日の予定に切り替わり、「リスト」で今後の一覧に戻ります。アクセシビリティツリーでは4つの名前と選択状態を確認しました。追試は `apps/mobile` で実行します。
+
+```powershell
+flutter test --no-pub test/calendar_screen_test.dart `
+  test/calendar_visibility_screen_test.dart test/personal_study_plan_sheet_test.dart
+```
