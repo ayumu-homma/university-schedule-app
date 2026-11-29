@@ -195,3 +195,5 @@ OS最大文字で「テスト」を1回押した画面です。見出しでは�
 flutter test --no-pub test/calendar_screen_test.dart `
   test/calendar_visibility_screen_test.dart test/personal_study_plan_sheet_test.dart
 ```
+
+このソースから生成した署名候補APKのSHA-256は `f323d74c19fdd165346b281106331911dc82d304e00331d1a71f64a7386bedff` です。ARM64・x86_64、署名v2、通常ランチャーの宣言、同梱601項目を確認しました。このAPKを端末で動かした結果は未取得です。

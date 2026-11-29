@@ -73,6 +73,8 @@ flutter build apk --no-pub --flavor staging --profile `
 
 出力は `build/app/outputs/flutter-apk/app-staging-profile.apk` です。Android 16のエミュレーター1台を接続し、`adb install build/app/outputs/flutter-apk/app-staging-profile.apk` で導入します。Androidのランチャーで `Uni Schedule (Staging)` を開き、「見本を試す」か「自分の時間割を作る」を選びます。再ビルドしたファイルのハッシュは、署名やビルド環境によって変わります。上記のSHA-256は掲載した実測時のAPKを識別します。
 
+この手順で生成したAPKは `73e9b184143ccb09c8e1149e772aa17e6cacf0657e47ba513f21edfc20f747b6` でした。実測時の署名候補と照合すると、ZIP内601項目の名前と順序が一致し、展開後の内容は593項目が一致しました。差のあったJNIライブラリ6件はGNU build IDだけが異なり、残り2件のDartアプリ本体にはコード領域と読み取り専用データの差もありました。
+
 クリーン取得からAndroidのProfile APKを生成し、通常ランチャーから「見本を試す」でホームまで到達しました。この取得・ビルドで使用したソースの、下記のFlutter試験は17件成功しました。
 
 ```powershell
