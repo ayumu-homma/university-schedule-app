@@ -8,6 +8,7 @@ import '../../../local_db/app_database.dart' as local;
 import '../../../local_db/app_database_provider.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/mvp_scaffold.dart';
+import '../../assignment/presentation/assignment_deadline_label.dart';
 import '../../timetable/application/demo_app_controller.dart';
 import '../../timetable/data/local_schedule_repository.dart'
     show activeScheduleContextProvider;
@@ -434,8 +435,6 @@ class _CalendarContent extends StatelessWidget {
   }
 
   bool _isVisible(CalendarProjectionItem item) {
-    final itemStart = JapanTime.civil(item.startAt).pickerDateTime;
-    final itemEnd = JapanTime.civil(item.endAt).pickerDateTime;
     final today = _dateOnly(now);
     final (rangeStart, rangeEnd) = switch (mode) {
       CalendarViewMode.month => (
@@ -457,7 +456,10 @@ class _CalendarContent extends StatelessWidget {
           DateTime.utc(9999, 12, 31),
         ),
     };
-    return itemStart.isBefore(rangeEnd) && itemEnd.isAfter(rangeStart);
+    return item.overlapsRange(
+      JapanTime.fromCivil(rangeStart),
+      JapanTime.fromCivil(rangeEnd),
+    );
   }
 
   String _rangeLabel() {
@@ -490,8 +492,13 @@ class _CalendarContent extends StatelessWidget {
 
   String _subtitleFor(CalendarProjectionItem item) {
     final startAt = JapanTime.civil(item.startAt);
-    final endAt = JapanTime.civil(item.endAt);
     final startMinute = startAt.minute.toString().padLeft(2, '0');
+    if (item.kind == EventKind.assignmentDeadline) {
+      return item.dueDateOnly
+          ? '締切 ${assignmentDateOnlyLabel(item.startAt)}'
+          : '締切 ${startAt.hour}:$startMinute';
+    }
+    final endAt = JapanTime.civil(item.endAt);
     final endMinute = endAt.minute.toString().padLeft(2, '0');
     final location = item.location == null ? '' : ' · ${item.location}';
     return '${startAt.hour}:$startMinute - '

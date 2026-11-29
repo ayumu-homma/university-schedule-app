@@ -6,12 +6,14 @@ class AssignmentCalendarItem {
     required this.assignmentId,
     required this.title,
     required this.dueAt,
+    this.dueDateOnly = false,
     this.courseId,
   });
 
   final String assignmentId;
   final String title;
   final DateTime dueAt;
+  final bool dueDateOnly;
   final String? courseId;
 }
 
@@ -60,6 +62,7 @@ class AssignmentProjectionService {
             assignmentId: assignment.id,
             title: assignment.title,
             dueAt: assignment.dueAt,
+            dueDateOnly: assignment.dueDateOnly,
             courseId: assignment.courseId,
           ),
         )

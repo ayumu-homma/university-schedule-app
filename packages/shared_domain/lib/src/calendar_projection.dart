@@ -12,6 +12,7 @@ class CalendarProjectionItem {
     required this.startAt,
     required this.endAt,
     this.isAllDay = false,
+    this.dueDateOnly = false,
     this.courseId,
     this.location,
     this.visibilityLevel = VisibilityLevel.private,
@@ -23,9 +24,17 @@ class CalendarProjectionItem {
   final DateTime startAt;
   final DateTime endAt;
   final bool isAllDay;
+  final bool dueDateOnly;
   final String? courseId;
   final String? location;
   final VisibilityLevel? visibilityLevel;
+
+  bool overlapsRange(DateTime rangeStart, DateTime rangeEnd) {
+    if (kind == EventKind.assignmentDeadline) {
+      return !startAt.isBefore(rangeStart) && startAt.isBefore(rangeEnd);
+    }
+    return startAt.isBefore(rangeEnd) && endAt.isAfter(rangeStart);
+  }
 }
 
 class CalendarProjectionService {
@@ -68,12 +77,8 @@ class CalendarProjectionService {
         rangeEnd: normalizedRangeEnd,
       ),
     ]
-        .where((item) => _overlaps(
-              item.startAt,
-              item.endAt,
-              normalizedRangeStart,
-              normalizedRangeEnd,
-            ))
+        .where((item) =>
+            item.overlapsRange(normalizedRangeStart, normalizedRangeEnd))
         .toList()
       ..sort((a, b) {
         final startCompare = a.startAt.compareTo(b.startAt);
@@ -152,7 +157,8 @@ class CalendarProjectionService {
             kind: EventKind.assignmentDeadline,
             title: assignment.title,
             startAt: assignment.dueAt,
-            endAt: assignment.dueAt.add(const Duration(minutes: 15)),
+            endAt: assignment.dueAt,
+            dueDateOnly: assignment.dueDateOnly,
             courseId: assignment.courseId,
             isAllDay: false,
           ),

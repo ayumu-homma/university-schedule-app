@@ -118,6 +118,94 @@ void main() {
     expect(find.text('4件'), findsOneWidget);
   });
 
+  testWidgets('カレンダーは締切を時刻だけで表示し、翌日に持ち越さない', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(411, 950));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    DateTime at(int day, int hour, int minute) => JapanTime.at(
+        year: 2026, month: 11, day: day, hour: hour, minute: minute);
+    Assignment assignment(String title, DateTime dueAt,
+            {bool dateOnly = false}) =>
+        Assignment(
+          id: title,
+          ownerUserId: _scheduleContext.ownerUserId,
+          title: title,
+          dueAt: dueAt,
+          dueDateOnly: dateOnly,
+        );
+    final items = CalendarProjectionService().project(
+      rangeStart: at(29, 0, 0),
+      rangeEnd: at(31, 0, 0),
+      assignments: [
+        assignment('資料確認の架空レポート', at(29, 19, 50)),
+        assignment('夜の架空レポート', at(29, 23, 59)),
+        assignment('翌日の架空課題', at(30, 0, 0)),
+        assignment('時刻指定なしの架空課題', at(30, 23, 59), dateOnly: true),
+      ],
+      events: [
+        ScheduleEvent(
+          id: 'study-session',
+          ownerUserId: _scheduleContext.ownerUserId,
+          calendarId: _scheduleContext.primaryCalendarId,
+          title: '架空レポートの作業時間',
+          kind: EventKind.normal,
+          startAt: at(29, 19, 0),
+          endAt: at(29, 19, 50),
+        ),
+        ScheduleEvent(
+          id: 'overnight',
+          ownerUserId: _scheduleContext.ownerUserId,
+          calendarId: _scheduleContext.primaryCalendarId,
+          title: '翌日にまたがる架空予定',
+          kind: EventKind.normal,
+          startAt: at(29, 23, 50),
+          endAt: at(30, 0, 10),
+        ),
+      ],
+    );
+    final calendarItems = [
+      ...items,
+      CalendarProjectionItem(
+        sourceId: 'course',
+        kind: EventKind.course,
+        title: '架空の授業',
+        startAt: at(29, 18, 0),
+        endAt: at(29, 18, 50),
+        location: 'A101',
+      ),
+    ];
+
+    Future<void> openCalendar(DateTime clock) async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(_testApp(
+        state: _state(now: clock, calendarItems: calendarItems),
+        now: clock,
+        theme: AppTheme.light(),
+      ));
+      await tester.pumpAndSettle();
+    }
+
+    await openCalendar(at(29, 17, 0));
+    expect(find.text('締切 19:50'), findsOneWidget);
+    expect(find.text('19:50 - 20:05'), findsNothing);
+    expect(find.text('19:00 - 19:50'), findsOneWidget);
+    expect(find.text('18:00 - 18:50 · A101'), findsOneWidget);
+
+    await tester.tap(find.text('日'));
+    await tester.pumpAndSettle();
+    expect(find.text('締切 23:59'), findsOneWidget);
+    expect(find.text('翌日の架空課題'), findsNothing);
+
+    await openCalendar(at(30, 0, 0));
+    expect(find.text('夜の架空レポート'), findsNothing);
+    expect(find.text('締切 0:00'), findsOneWidget);
+    await tester.tap(find.text('日'));
+    await tester.pumpAndSettle();
+    expect(find.text('夜の架空レポート'), findsNothing);
+    expect(find.text('締切 0:00'), findsOneWidget);
+    expect(find.text('締切 11月30日（時刻指定なし）'), findsOneWidget);
+    expect(find.text('23:50 - 0:10'), findsOneWidget);
+  });
+
   testWidgets('表示モードごとに意味のある空状態を表示する', (tester) async {
     await tester.pumpWidget(_testApp(state: _state(now: now), now: now));
     await tester.pumpAndSettle();
