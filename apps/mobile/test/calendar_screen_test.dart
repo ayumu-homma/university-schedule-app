@@ -1,11 +1,14 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_domain/shared_domain.dart';
+import 'package:university_schedule_mobile/app/theme/app_theme.dart';
 import 'package:university_schedule_mobile/core/sync/sync_queue.dart';
 import 'package:university_schedule_mobile/core/time/app_clock.dart';
 import 'package:university_schedule_mobile/features/calendar/presentation/calendar_screen.dart';
@@ -18,17 +21,55 @@ import 'package:university_schedule_mobile/local_db/app_database_provider.dart';
 void main() {
   final now = DateTime(2026, 7, 15, 12);
 
-  testWidgets('狭いAndroid画面で表示切り替えがオーバーフローしない', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(360, 800));
+  testWidgets('狭い画面で文字を拡大しても表示切替を一語で読める', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
+    final semantics = tester.ensureSemantics();
+    try {
+      await tester.pumpWidget(_testApp(
+        state: _state(now: now),
+        now: now,
+        textScaler: const TextScaler.linear(2),
+        theme: AppTheme.light(),
+      ));
+      await tester.pumpAndSettle();
 
-    await tester.pumpWidget(_testApp(state: _state(now: now), now: now));
-    await tester.pumpAndSettle();
-
-    expect(tester.takeException(), isNull);
-    expect(find.text('月'), findsOneWidget);
-    expect(find.text('リスト'), findsOneWidget);
-    expect(find.byKey(const Key('calendar-scroll-list')), findsOneWidget);
+      for (final label in ['月', '週', '日', 'リスト']) {
+        final finder = find.text(label);
+        final paragraph = tester.renderObject<RenderParagraph>(finder);
+        final boxes = paragraph.getBoxesForSelection(
+          TextSelection(baseOffset: 0, extentOffset: label.length),
+        );
+        expect(boxes.map((box) => box.top).toSet(), hasLength(1));
+        expect(
+          boxes.every((box) => box.right <= paragraph.size.width + 0.5),
+          isTrue,
+          reason: '$label: ${paragraph.size.width}, $boxes',
+        );
+        final node = find.semantics.byLabel(label);
+        expect(node, findsOneWidget);
+        final data = node.evaluate().single.getSemanticsData();
+        expect(data.hasAction(ui.SemanticsAction.tap), isTrue);
+        expect(
+          data.flagsCollection.isSelected,
+          label == 'リスト' ? ui.Tristate.isTrue : ui.Tristate.isFalse,
+        );
+      }
+      await tester.tap(find.text('日'));
+      await tester.pumpAndSettle();
+      expect(
+          tester
+              .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, '日'))
+              .selected,
+          isTrue);
+      await tester.tap(find.text('リスト'));
+      await tester.pumpAndSettle();
+      expect(find.text('今後90日間の予定はありません'), findsOneWidget);
+      expect(find.byKey(const Key('calendar-scroll-list')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    } finally {
+      semantics.dispose();
+    }
   });
 
   testWidgets('月・週・日・リスト表示が対象期間を切り替える', (tester) async {
@@ -560,6 +601,8 @@ Widget _testApp({
   required DateTime now,
   ActiveScheduleContext scheduleContext = _scheduleContext,
   Stream<CalendarFilterPreferencesSnapshot>? preferenceStream,
+  TextScaler textScaler = TextScaler.noScaling,
+  ThemeData? theme,
 }) {
   return ProviderScope(
     overrides: [
@@ -573,7 +616,14 @@ Widget _testApp({
         () => _TestDemoAppController(state),
       ),
     ],
-    child: const MaterialApp(home: CalendarScreen()),
+    child: MaterialApp(
+      theme: theme,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(textScaler: textScaler),
+        child: child!,
+      ),
+      home: const CalendarScreen(),
+    ),
   );
 }
 

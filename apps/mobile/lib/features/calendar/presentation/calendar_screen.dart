@@ -281,33 +281,24 @@ class _CalendarContent extends StatelessWidget {
         key: const Key('calendar-scroll-list'),
         padding: const EdgeInsets.all(16),
         children: [
-          SegmentedButton<CalendarViewMode>(
-            segments: const [
-              ButtonSegment(
-                value: CalendarViewMode.month,
-                label: Text('月'),
-                icon: Icon(Icons.calendar_month),
-              ),
-              ButtonSegment(
-                value: CalendarViewMode.week,
-                label: Text('週'),
-                icon: Icon(Icons.view_week),
-              ),
-              ButtonSegment(
-                value: CalendarViewMode.day,
-                label: Text('日'),
-                icon: Icon(Icons.today),
-              ),
-              ButtonSegment(
-                value: CalendarViewMode.list,
-                label: Text('リスト'),
-                icon: Icon(Icons.list),
-              ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final (value, label) in const [
+                (CalendarViewMode.month, '月'),
+                (CalendarViewMode.week, '週'),
+                (CalendarViewMode.day, '日'),
+                (CalendarViewMode.list, 'リスト'),
+              ])
+                ChoiceChip(
+                  label: Text(label, softWrap: false),
+                  selected: mode == value,
+                  onSelected: (selected) {
+                    if (selected) onModeChanged(value);
+                  },
+                ),
             ],
-            selected: {mode},
-            onSelectionChanged: (selection) {
-              onModeChanged(selection.single);
-            },
           ),
           const SizedBox(height: 16),
           Text(
