@@ -1,6 +1,6 @@
 # Project state
 
-At larger text settings, the assignment list places quick add in a footer so it does not cover the status badge or submission control. The [Windows Flutter check](LOCAL_DEMO_FIXED_REGRESSION.md#大きい文字で期限切れと追加ボタンを別々に操作する) covers the scroll positions, status menu, undo, and quick-add route.
+At larger text settings, the assignment list places quick add in a footer so it does not cover the status badge or submission control. The [Windows Flutter check](LOCAL_DEMO_FIXED_REGRESSION.md#大きい文字で期限切れと追加ボタンを別々に操作する) covers the scroll positions, status menu, undo, and quick-add route. The [physical Pixel 6 Pro check](LOCAL_DEMO_FIXED_REGRESSION.md#実物pixelで提出と取消と作成入口を確かめる) covers the signed candidate at the maximum Android font setting.
 
 The [calendar candidate was exercised on a physical Pixel 7a](LOCAL_DEMO_FIXED_REGRESSION.md#実物pixelで当日の予定を切り替える). A follow-up uses the available tab width to keep the workload words intact. Its [physical Pixel 6 Pro check](LOCAL_DEMO_FIXED_REGRESSION.md#実物pixelで開始時中間最大の文字を確認する) covers the starting, intermediate and maximum system font settings and ordinary navigation.
 

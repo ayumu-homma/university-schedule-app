@@ -290,4 +290,26 @@ flutter test --no-pub test/assignment_list_screen_test.dart
 
 Windows Flutterの関連39件が成功し、ローカル回帰147ファイルで885件成功、既存スキップ3件でした。対象3ファイルの静的解析に指摘はありません。接続試験は別工程です。
 
-修正後のソースは `fcc48ef046cdfecfea43db3901a57ff7a4fc369b`、署名候補APKのSHA-256は `a8c5b02c4fc0427de5541add240511223999a2b0c6d07d30215565577ff4c134` です。[READMEのStaging手順](../README.md#検証した候補をクリーン取得から再現する)でこのソースを取得し、ビルドに `--split-debug-info <リポジトリ外の出力先>` を追加します。上の実物Pixel結果は修正前の候補 `5ff3f917` の記録です。修正後のAndroid端末での表示は未実測です。
+修正後のソースは `fcc48ef046cdfecfea43db3901a57ff7a4fc369b`、署名候補APKのSHA-256は `a8c5b02c4fc0427de5541add240511223999a2b0c6d07d30215565577ff4c134` です。[READMEのStaging手順](../README.md#検証した候補をクリーン取得から再現する)でこのソースを取得し、ビルドに `--split-debug-info <リポジトリ外の出力先>` を追加します。上の実物Pixel結果は修正前の候補 `5ff3f917` の記録です。修正後の実物Pixelの結果は次の節に示します。
+
+#### 実物Pixelで提出と取消と作成入口を確かめる
+
+配布候補を非公開で登録し、配布先から取得したAPKのSHA-256が上記 `a8c5b02c…` と一致することを確認しました。実物のPixel 6 Pro／Android 16（API 36）で、画面は1440×3120 px・560 dpi（幅約411 dp）です。Androidの文字サイズをスライダーの最大まで上げ、数値の倍率は未測定です。
+
+1. ランチャーから起動し、「見本を試す」→「課題・テスト」を開きます。「期限切れの課題（1件）」で初期位置と少しスクロールした位置を確認します。赤い「期限切れ」は読めて、青い＋は一覧の下にあります。
+
+   <img src="assets/local-acceptance/physical-pixel6pro-assignment-footer-short-scroll.png" width="380" alt="Pixel 6 ProのOS最大文字。短くスクロールした後の期限切れバッジと一覧の下の追加ボタン">
+
+2. 一覧末尾で、架空の「計算量レポート」（7/3 23:59）の「提出済みを記録」を押します。未提出の一覧が空になり、「提出済み」で同じ課題を確認できます。
+
+   <img src="assets/local-acceptance/physical-pixel6pro-assignment-footer-submitted.png" width="380" alt="Pixel 6 Proで計算量レポートの提出を記録した直後。未提出一覧が空になり、元に戻すが表示されている">
+
+3. 提出の通知にある「元に戻す」を押して「未提出」に切り替えます。同じ課題1件が再表示され、締切と提出ボタンも元どおりです。
+
+   <img src="assets/local-acceptance/physical-pixel6pro-assignment-footer-restored.png" width="380" alt="Pixel 6 Proで提出を取り消した後の計算量レポート。締切は7月3日23時59分で提出ボタンが表示されている">
+
+4. 一覧の下の＋から「課題を追加」を選びます。「課題を作成」の課題名と締切の入力欄を確認します。この手順の終了点は作成画面です。
+
+   <img src="assets/local-acceptance/physical-pixel6pro-assignment-footer-create.png" width="380" alt="Pixel 6 Proで追加ボタンから開いた課題作成画面。課題名と必須の締切を入力できる">
+
+実機のタップと表示を目視で照合しました。端末の文字サイズと表示サイズは開始時と終了前のスライダー画像が画素一致しました。2026年11月29日14:31:19 JSTに1台を返却し、稼働0、無料枠58分から53分、超過0分、追加0円を確認しました。
