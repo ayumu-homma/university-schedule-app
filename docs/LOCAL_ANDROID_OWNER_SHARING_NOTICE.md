@@ -66,6 +66,17 @@ Android 16／API 36のエミュレーターを通常ランチャーから起動�
 
 閲覧者側の共有4段階は、別の固定接続版で観測しました。[閲覧者側の手順・画像](https://github.com/ayumu-homma/university-schedule-app/blob/45cd0e869749c5ab41ca7a51b112bfdb5fae7366/docs/LOCAL_ANDROID_FIXED_SHARING.md)
 
+## 最新のカレンダー候補で引き継ぐ接続試験
+
+| 確認項目 | 実際に試した版と環境 | 候補ソース `e775987` との照合 |
+| --- | --- | --- |
+| 友だちへの共有4段階 | 上表の Windows Flutter `c2990d8`、別認証のA/B | 友だちの共有設定・閲覧・取得処理、4本の接続試験、Supabaseの共有判定は同一。予定編集では、選んだ公開範囲に応じて保存前の説明が変わるようになりました。 |
+| 締切競合の再同期 | [Androidの通常ランチャーと専用バックエンド](#次版のandroid通常起動から同じ競合を確認する)、接続APK `8796e694` | 同期キュー、課題、設定画面、Supabaseの同期処理は同一。 |
+| 共有した予定の追加・取消と共通空き時間 | Windows Flutter `dec07f32`、別認証のA/Bで[通常画面の往復](#予定を取り消して共通の空きコマを戻す) | アプリ実行ソースの変更はカレンダーの表示切替ラベルだけ。予定編集、取得、同期、空き時間の計算は同一。 |
+
+差分はリポジトリのルートで `git diff --name-only c2990d8 e775987 -- apps/mobile/lib supabase packages` と `git diff --name-only dec07f32 e775987 -- apps/mobile/lib supabase packages` で確認できます。上表は先行版の実測と候補ソースの差分照合です。[候補APK `f323d74c` の検証範囲](LOCAL_DEMO_FIXED_REGRESSION.md#カレンダーの表示切替を狭い画面で読む)をあわせて参照してください。
+
+
 ## 締切が競合したときの確認
 
 次の接続試験は、上記の表示変更を含むソース `c2990d8d41c0832e108cd04a7ec35722e9399be2` を、Windows Flutterの実際の設定画面と専用ローカルSupabaseで確認したものです。架空の1アカウントで独立した2つの認証セッションを開き、それぞれ別のSQLiteを使いました。
