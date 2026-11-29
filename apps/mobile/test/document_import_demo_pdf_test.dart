@@ -148,6 +148,7 @@ void main() {
     await _show(tester, evidence);
     expect(evidence, findsOneWidget);
     expect(find.textContaining('2026/12/14 17:00 JST'), findsOneWidget);
+    expect(find.text('要確認'), findsOneWidget);
     final edit = find.descendant(
       of: find.ancestor(of: find.text('観察レポート'), matching: find.byType(Card)),
       matching: find.text('編集'),
@@ -187,6 +188,9 @@ void main() {
     expect(exam.startAt.toUtc(), DateTime.utc(2026, 12, 16, 1, 40));
     expect(exam.endAt.toUtc(), DateTime.utc(2026, 12, 16, 3, 10));
     expect(exam.room, 'A101');
+    await _show(tester, evidence);
+    expect(find.text('要確認'), findsNothing);
+    expect(find.text('登録済み'), findsWidgets);
 
     await _show(tester, sample);
     await tester.tap(sample);
@@ -197,6 +201,13 @@ void main() {
         replay.candidates.where((candidate) =>
             candidate.reviewState == DocumentCandidateReviewState.confirmed),
         hasLength(2));
+    final reviewedReport = replay.candidates.singleWhere(
+      (review) => review.candidate.title == '観察レポート',
+    );
+    expect(reviewedReport.candidate.warnings, isNotEmpty);
+    await _show(tester, evidence);
+    expect(evidence, findsOneWidget);
+    expect(find.text('要確認'), findsNothing);
     expect(await db.select(db.assignments).getSingle(), assignment);
     expect(await db.select(db.exams).getSingle(), exam);
   });

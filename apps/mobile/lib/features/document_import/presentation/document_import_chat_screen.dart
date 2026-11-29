@@ -662,7 +662,7 @@ class _CandidateCard extends StatelessWidget {
                   icon: Icons.place_outlined,
                   text: candidate.location!,
                 ),
-              if (candidate.warnings.isNotEmpty) ...[
+              if (!confirmed && candidate.warnings.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 6,
